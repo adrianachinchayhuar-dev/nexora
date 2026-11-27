@@ -73,8 +73,8 @@ export default function Perfil() {
     .reduce((t, c) => t + Math.max(c.miParticipacion?.ahorro.monto ?? 0, 0), 0);
   const actividad = [
     { texto: "Necesidades registradas", valor: String(necesidades?.length ?? "—"), a: "/pedidos" },
-    { texto: "Compras en grupo en las que participas", valor: String(participaciones?.length ?? "—"), a: "/seguimiento" },
-    { texto: "Ahorro estimado", valor: participaciones ? soles(ahorro) : "—", a: "/seguimiento" },
+    { texto: "Compras en grupo en las que participas", valor: String(participaciones?.length ?? "—"), a: "/pedidos" },
+    { texto: "Ahorro estimado", valor: participaciones ? soles(ahorro) : "—", a: "/pedidos" },
   ];
 
   if (!editando) {

@@ -14,7 +14,6 @@ import Pedidos from "@/pages/Pedidos";
 import NuevoPedido from "@/pages/NuevoPedido";
 import Compras from "@/pages/Compras";
 import CompraDetalle from "@/pages/CompraDetalle";
-import Seguimiento from "@/pages/Seguimiento";
 import Perfil from "@/pages/Perfil";
 import Mensajes from "@/pages/Mensajes";
 import IngresarProveedor from "@/pages/proveedor/Ingresar";
@@ -103,7 +102,7 @@ const router = createBrowserRouter([
               { path: "/pedidos/nuevo", element: <NuevoPedido /> },
               { path: "/compras", element: <Compras /> },
               { path: "/compras/:id", element: <CompraDetalle /> },
-              { path: "/seguimiento", element: <Seguimiento /> },
+              { path: "/seguimiento", element: <Navigate to="/pedidos" replace /> },
               { path: "/perfil", element: <Perfil /> },
               { path: "/mensajes", element: <Mensajes /> },
               { path: "*", element: <Navigate to="/" replace /> },

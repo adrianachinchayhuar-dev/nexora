@@ -101,7 +101,7 @@ export function responder(pregunta: string, necesidades: Necesidad[], compras: C
         if (c.estadoVisible.clave === "ESPERANDO_PROVEEDOR") return `• ${c.producto.nombre}: el proveedor debe confirmar; la entrega prevista es ${cuando}.`;
         return `• ${c.producto.nombre}: aún reúne negocios (${c.total}/${c.minimo} ${c.producto.unidad}). Si se completa antes del ${fechaCorta(c.fechaCierre)}, llegaría ${cuando}.`;
       }),
-      enlaces: [{ texto: "Ver seguimiento", a: "/seguimiento" }],
+      enlaces: [{ texto: "Ver mis pedidos", a: "/pedidos" }],
       siguientes: ["¿Qué significa cada estado?", "¿Cómo hablo con el proveedor?", "¿Cuánto estoy ahorrando?"],
     };
   }

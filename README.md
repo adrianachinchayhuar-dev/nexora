@@ -60,7 +60,7 @@ NEXORA/
 | Detalle con línea de fechas (Hoy → Cierra → Entrega) y aviso «Llega a tiempo / Llega tarde», tramos de precio, avance hacia el mínimo y ahorro estimado (referencial, preliminar o confirmado) | HU-20, HU-21 | `/compras/:id` |
 | «Si te unes con…»: simulación antes de decidir; unirse de forma voluntaria y retirarse con recálculo de cantidad, tramo y ahorro | HU-22, HU-24 | `/compras/:id` |
 | Precio final: se acepta solo si no sube; si sube (o ya no llega a tiempo), el bodeguero acepta o se retira | HU-27 | `/compras/:id` |
-| Seguimiento de la entrega (en preparación, en camino, entregada o retrasada), compromiso de compensación y puntualidad del proveedor; «Recibí mi pedido» | HU-28, HU-29 | `/compras/:id`, `/seguimiento` |
+| Seguimiento de la entrega (en preparación, en camino, entregada o retrasada), compromiso de compensación y puntualidad del proveedor; «Recibí mi pedido» | HU-28, HU-29 | `/compras/:id`, `/pedidos` (Mis pedidos) |
 | Reporte de incidencias (no llegó, incompleto, dañado, tarde o precio distinto) | HU-38 (lado del bodeguero) | `/compras/:id` |
 | Avisos del proveedor dentro de cada compra | HU-31 (lado del bodeguero) | `/compras/:id` |
 | Navegación común: barra lateral, campana, menú de cuenta y barra inferior en el celular | HU-43 | todo |
@@ -162,15 +162,16 @@ Abre http://localhost:8000.
 
 ## Recorrido sugerido para la demostración (5 minutos)
 
-1. **Bodeguero → Inicio**: «Podrías ahorrar», compras en grupo cerca, próximas fechas y «¿Qué necesitas comprar?».
-2. **Registrar necesidad**: escribe «2 fardos de fideos y 20 bolsas de detergente» → **Ordenar mi pedido**. El sistema convierte 2 fardos en 40 paquetes; revisa, elige «Esta semana» y confirma. Los fideos no tienen compra → **Proponer compra en grupo**.
-3. **Compras en grupo → Aceite vegetal**: fechas con «Llega a tiempo», tramos, avance 38/50 y «Si te unes con 12…». Únete: el grupo llega a 50, el precio baja a S/ 7.00 y pasa a **Esperando confirmación del proveedor**.
+1. **Bodeguero → Inicio**: «¿Qué necesitas comprar?» (lo primero), tus pedidos en curso, próximas entregas y compras cerca de ti.
+2. **Hacer un pedido**: escribe «2 fardos de fideos y 20 bolsas de detergente» → **Ordenar mi pedido**. El sistema convierte 2 fardos en 40 paquetes; revisa, elige «Esta semana» y confirma. Los fideos no tienen compra → **Proponer compra en grupo**.
+3. **Compras cerca → Aceite vegetal**: fechas con «Llega a tiempo», tramos, avance 38/50 y «Si te unes con 12…». Únete: el grupo llega a 50, el precio baja a S/ 7.00 y pasa a **Esperando confirmación del proveedor**.
 4. **Proveedor** (otra ventana, se actualiza sola): el aceite aparece con **Te toca confirmar**. Confirma con un precio mayor o una fecha más tarde: en la ventana del bodeguero llega la notificación con **Acepto** o **Me retiro**.
 5. **Proveedor → Detergente**: confírmalo con el precio del tramo; queda **Confirmada** de inmediato.
 6. **Proveedor → Vasos** (confirmada): **Marcar en camino**. El bodeguero pulsa **Recibí mi pedido** y **Reportar un problema**; la incidencia aparece al proveedor, que la responde.
-7. **Mensajes**: en el detalle del aceite, el bodeguero hace una pregunta anónima y escribe por el chat privado. En la ventana del proveedor aparece en **Mensajes** (con contador); responde y la respuesta llega al bodeguero en unos segundos.
-8. **Nexi** (botón flotante): «¿Por qué mi pedido no tiene compra?» y «¿Cuándo llega mi pedido?».
-9. **Proveedor → Datos de prueba → Restablecer** para empezar de nuevo; las fechas se recalculan desde hoy.
+7. **Mis pedidos**: cada pedido muestra su paso (Pedido → En grupo → Confirmado → Recibido), la fecha de entrega resaltada y una sola acción.
+8. **Mensajes**: en el detalle del aceite, el bodeguero hace una pregunta anónima y escribe por el chat privado. En la ventana del proveedor aparece en **Mensajes** (con contador); responde y la respuesta llega al bodeguero en unos segundos.
+9. **Nexi** (botón flotante): «¿Por qué mi pedido no tiene compra?» y «¿Cuándo llega mi pedido?».
+10. **Proveedor → Datos de prueba → Restablecer** para empezar de nuevo; las fechas se recalculan desde hoy.
 
 ---
 
@@ -199,7 +200,7 @@ Todas las rutas empiezan con `/api`. Salvo registro, inicio de sesión, zonas y 
 | POST | `/necesidades/{id}/proponer` | Crea una compra conjunta a partir de un pedido |
 | GET | `/compras?filtro=` · `/compras/{id}?cantidad=&necesidadId=` | Compras de la zona y detalle con simulación |
 | POST | `/compras/{id}/unirse`, `/retirarse`, `/aceptar-precio`, `/recibido`, `/incidencias` | Acciones del bodeguero |
-| GET | `/participaciones`, `/incidencias` | Seguimiento |
+| GET | `/participaciones`, `/incidencias` | Mis pedidos (estado de cada pedido) |
 | GET/POST | `/notificaciones`, `/notificaciones/{id}/leer`, `/notificaciones/leer-todas` | Notificaciones |
 | GET | `/mensajes` · `/compras/{id}/mensajes` | Bandeja del negocio y preguntas + chat de una compra |
 | POST | `/compras/{id}/preguntas`, `/compras/{id}/chat` | Pregunta anónima y mensaje privado al proveedor |

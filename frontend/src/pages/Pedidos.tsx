@@ -1,32 +1,19 @@
 import { useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
-import { ArrowRight, CalendarClock, CheckCircle2, CircleSlash, ClipboardList, Info, Pencil, Plus, Search, Sparkles, Trash2, TriangleAlert } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
+import { ArrowRight, CalendarClock, CheckCircle2, CircleSlash, ClipboardList, Info, Pencil, PiggyBank, Plus, Trash2, TriangleAlert, Truck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { CargandoLista, Encabezado, ErrorCarga, Girando, Pildoras, Vacio } from "@/components/comun";
-import { ImagenProducto } from "@/components/compra";
+import { CargandoLista, ErrorCarga, Girando, Pildoras, Vacio } from "@/components/comun";
+import { ImagenProducto, TEXTO_ENTREGA } from "@/components/compra";
 import { useApi } from "@/lib/useApi";
 import { del, post, put } from "@/lib/api";
-import { fechaConDia, hoyLima, soles } from "@/lib/formato";
+import { fechaCorta, hoyLima, rangoCorto, soles } from "@/lib/formato";
+import { cn } from "@/lib/utils";
 import type { Compra, Necesidad } from "@/lib/tipos";
-
-const ESTADO: Record<
-  string,
-  {
-    texto: string;
-    variante: "info" | "exito" | "muted" | "naranja" | "secondary";
-  }
-> = {
-  ACTIVA: { texto: "Activo", variante: "secondary" },
-  EN_COMPRA: { texto: "En compra en grupo", variante: "info" },
-  ATENDIDA: { texto: "Recibido", variante: "exito" },
-  CANCELADA: { texto: "Cancelado", variante: "muted" },
-};
 
 /** La situación de cada pedido en una frase corta, con color e icono (el detalle está en la compra). */
 const SITUACION: Record<string, { texto: (n: Necesidad) => string; clase: string; Icono: typeof Info }> = {
@@ -67,7 +54,7 @@ export function AccionCoincidencia({ n, alProponer }: { n: Necesidad; alProponer
     case "UNIDO":
       return c.compraId ? (
         <Button asChild size="sm" variant="outline">
-          <Link to={`/compras/${c.compraId}`}>Ver seguimiento</Link>
+          <Link to={`/compras/${c.compraId}`}>Ver mi compra</Link>
         </Button>
       ) : null;
     case "TARDE":
@@ -87,38 +74,78 @@ export function AccionCoincidencia({ n, alProponer }: { n: Necesidad; alProponer
   }
 }
 
-type Filtro = "TODAS" | "GUARDADAS" | "CON_COMPRA" | "RECIBIDAS";
-const FILTROS_NEC: {
-  valor: Filtro;
-  texto: string;
-  cumple: (n: Necesidad) => boolean;
-}[] = [
-  { valor: "TODAS", texto: "Todas", cumple: () => true },
-  {
-    valor: "GUARDADAS",
-    texto: "Guardadas",
-    cumple: (n) => n.estado === "ACTIVA" && n.coincidencia.tipo !== "COMPRA",
-  },
-  {
-    valor: "CON_COMPRA",
-    texto: "Con compra en grupo",
-    cumple: (n) => n.estado === "EN_COMPRA" || n.coincidencia.tipo === "COMPRA",
-  },
-  {
-    valor: "RECIBIDAS",
-    texto: "Recibidas",
-    cumple: (n) => n.estado === "ATENDIDA",
-  },
-];
+// ---------- Mis pedidos: cada pedido con un solo estado, su fecha y una acción ----------
 
-const GUIA = [
-  { t: "Registra", d: "Productos, cantidades y fecha." },
-  { t: "Encuentra", d: "Revisa las compras en grupo compatibles." },
-  { t: "Participa", d: "Tú decides, después de ver las condiciones." },
+const PASOS = ["Pedido", "En grupo", "Confirmado", "Recibido"];
+
+/** En qué paso va el pedido (0 a 3), usando la compra en la que participa si existe. */
+function pasoDe(n: Necesidad, c: Compra | undefined): number {
+  if (n.estado === "ATENDIDA" || c?.miParticipacion?.recibido) return 3;
+  if (c?.estadoVisible.clave === "CONFIRMADA") return 2;
+  if (n.estado === "EN_COMPRA") return 1;
+  return 0;
+}
+
+/** Una frase con lo que pasa ahora en la compra del pedido. */
+function estadoCompra(c: Compra): { texto: string; clase: string } {
+  const p = c.miParticipacion;
+  if (p?.debeAceptarPrecio) return { texto: "El proveedor confirmó otro precio: decide si continúas", clase: "bg-naranja-suave text-naranja-tinta" };
+  if (c.estadoVisible.clave === "NO_SE_CONCRETO")
+    return { texto: "La compra no se concretó; tu pedido sigue guardado", clase: "bg-muted text-muted-foreground" };
+  if (c.estadoVisible.clave === "REUNIENDO")
+    return { texto: `Reuniendo bodegas · faltan ${Math.max(c.minimo - c.total, 0)} ${c.producto.unidad} para el mínimo`, clase: "bg-secondary text-primary" };
+  if (c.estadoVisible.clave === "ESPERANDO_PROVEEDOR") return { texto: "El proveedor está confirmando precio y fecha", clase: "bg-secondary text-primary" };
+  if (c.entregaEstado === "RETRASADA") return { texto: "La entrega está retrasada", clase: "bg-destructive/10 text-destructive" };
+  if (c.entregaEstado === "ENTREGADA" && !p?.recibido)
+    return { texto: "El proveedor la entregó: confirma que la recibiste", clase: "bg-naranja-suave text-naranja-tinta" };
+  if (p?.recibido) return { texto: "Recibiste tu pedido", clase: "bg-exito-suave text-exito" };
+  return { texto: `Confirmada · ${c.entregaEstado ? TEXTO_ENTREGA[c.entregaEstado].toLowerCase() : "en preparación"}`, clase: "bg-exito-suave text-exito" };
+}
+
+function Pasos({ paso }: { paso: number }) {
+  return (
+    <ol className="flex items-center gap-1" aria-label={`Paso ${paso + 1} de 4: ${PASOS[paso]}`}>
+      {PASOS.map((t, i) => (
+        <li key={t} className="flex flex-1 flex-col gap-1">
+          <span className={cn("h-1.5 rounded-full", i <= paso ? (paso === 3 ? "bg-exito" : "bg-primary") : "bg-lila")} />
+          <span className={cn("text-[11px] font-semibold", i === paso ? "text-foreground" : "text-muted-foreground")}>{t}</span>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+/** La fecha que importa, grande y aparte: cuándo llega (si ya hay compra) o para cuándo lo necesitas. */
+function FechaGrande({ n, c }: { n: Necesidad; c: Compra | undefined }) {
+  const conCompra = c && c.estadoVisible.clave !== "NO_SE_CONCRETO" && n.estado !== "ACTIVA";
+  const llegaTarde = conCompra && c.miParticipacion && !c.miParticipacion.llegaATiempo;
+  return (
+    <div
+      className={cn(
+        "flex w-full shrink-0 flex-row items-center justify-between gap-2 rounded-2xl px-4 py-3 sm:w-40 sm:flex-col sm:items-start sm:justify-center",
+        conCompra ? (llegaTarde ? "bg-destructive/10 text-destructive" : "bg-exito-suave text-exito") : "bg-secondary text-primary",
+      )}
+    >
+      <span className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide">
+        {conCompra ? <Truck className="size-4" /> : <CalendarClock className="size-4" />}
+        {conCompra ? (c.entregaEstado === "ENTREGADA" ? "Entregado" : "Llega") : "Lo necesitas"}
+      </span>
+      <span className="text-xl font-extrabold leading-tight">{conCompra ? rangoCorto(c.entregaDesde, c.entregaHasta) : fechaCorta(n.fechaRequerida)}</span>
+      {conCompra && <span className="text-xs font-semibold">{llegaTarde ? "después de tu fecha" : `lo necesitas el ${fechaCorta(n.fechaRequerida)}`}</span>}
+    </div>
+  );
+}
+
+type Filtro = "EN_CURSO" | "RECIBIDOS" | "TODOS";
+const FILTROS: { valor: Filtro; texto: string; cumple: (n: Necesidad) => boolean }[] = [
+  { valor: "EN_CURSO", texto: "En curso", cumple: (n) => n.estado === "ACTIVA" || n.estado === "EN_COMPRA" },
+  { valor: "RECIBIDOS", texto: "Recibidos", cumple: (n) => n.estado === "ATENDIDA" },
+  { valor: "TODOS", texto: "Todos", cumple: () => true },
 ];
 
 export default function Pedidos() {
   const { datos, error, cargando, recargar } = useApi<Necesidad[]>("/necesidades");
+  const { datos: participaciones } = useApi<Compra[]>("/participaciones");
   const navegar = useNavigate();
   const [editando, setEditando] = useState<Necesidad | null>(null);
   const [form, setForm] = useState({
@@ -128,13 +155,18 @@ export default function Pedidos() {
   });
   const [guardando, setGuardando] = useState(false);
   const [borrando, setBorrando] = useState<Necesidad | null>(null);
-  const [filtro, setFiltro] = useState<Filtro>("TODAS");
-  const [busqueda, setBusqueda] = useState("");
-  const buscadas = useMemo(() => {
-    const q = busqueda.trim().toLowerCase();
-    return (datos ?? []).filter((n) => !q || n.producto.nombre.toLowerCase().includes(q) || (n.textoOriginal ?? "").toLowerCase().includes(q));
-  }, [datos, busqueda]);
-  const lista = buscadas.filter(FILTROS_NEC.find((f) => f.valor === filtro)!.cumple);
+  const [filtro, setFiltro] = useState<Filtro>("EN_CURSO");
+
+  // La compra de cada pedido: la participación que lo usa o, si no, la compra que indica la coincidencia.
+  const compraDe = useMemo(() => {
+    const mapa = new Map<number, Compra>();
+    for (const c of participaciones ?? []) if (c.miParticipacion?.necesidadId) mapa.set(c.miParticipacion.necesidadId, c);
+    return (n: Necesidad) => mapa.get(n.id) ?? (participaciones ?? []).find((c) => c.id === n.coincidencia.compraId && n.estado !== "ACTIVA");
+  }, [participaciones]);
+  const lista = (datos ?? []).filter(FILTROS.find((f) => f.valor === filtro)!.cumple);
+  const ahorro = (participaciones ?? [])
+    .filter((c) => c.estadoVisible.clave !== "NO_SE_CONCRETO")
+    .reduce((t, c) => t + Math.max(c.miParticipacion?.ahorro.monto ?? 0, 0), 0);
 
   const proponer = async (n: Necesidad) => {
     try {
@@ -189,136 +221,121 @@ export default function Pedidos() {
   };
 
   return (
-    <div>
-      <Encabezado
-        titulo="Mis necesidades"
-        etiqueta="Tus pedidos"
-        imagen="/img/cabeceras/necesidades.webp"
-        descripcion="Revisa qué necesitas y encuentra compras en grupo que lleguen a tiempo."
-        accion={
-          <Button asChild size="lg">
-            <Link to="/pedidos/nuevo">
-              <Plus /> Registrar necesidad
-            </Link>
-          </Button>
-        }
-      />
+    <div className="mx-auto max-w-5xl">
+      <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="text-3xl font-extrabold">Mis pedidos</h1>
+          <p className="text-muted-foreground">Todo lo que pediste y en qué va cada pedido.</p>
+          {ahorro > 0 && (
+            <p className="mt-1 text-sm font-semibold text-exito">
+              <PiggyBank className="mr-1 inline size-4" /> Ahorro estimado en tus compras en grupo: {soles(ahorro)}
+            </p>
+          )}
+        </div>
+        <Button asChild className="sm:hidden">
+          <Link to="/pedidos/nuevo">
+            <Plus /> Hacer un pedido
+          </Link>
+        </Button>
+      </div>
       {error && <ErrorCarga mensaje={error} reintentar={recargar} />}
       {cargando && !datos && <CargandoLista />}
       {datos?.length === 0 && (
         <Vacio
           icono={<ClipboardList />}
-          titulo="Aún no registras pedidos"
-          texto="Escribe lo que necesitas, por ejemplo «12 botellas de aceite y una caja de leche»."
+          titulo="Aún no haces pedidos"
+          texto="Escribe lo que necesitas, por ejemplo «12 botellas de aceite y una caja de leche». Te avisamos si hay una compra en grupo."
           accion={
             <Button asChild>
-              <Link to="/pedidos/nuevo">Registrar mi primer pedido</Link>
+              <Link to="/pedidos/nuevo">Hacer mi primer pedido</Link>
             </Button>
           }
         />
       )}
       {datos && datos.length > 0 && (
-        <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_300px]">
-          <div className="min-w-0 space-y-4">
-            <div className="space-y-3">
-              <div className="relative max-w-sm">
-                <Search className="absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-                <Input
-                  value={busqueda}
-                  onChange={(e) => setBusqueda(e.target.value)}
-                  placeholder="Buscar aceite, detergente…"
-                  className="rounded-full pl-10"
-                  aria-label="Buscar necesidades"
-                />
-              </div>
-              <Pildoras
-                etiqueta="Filtrar necesidades"
-                valor={filtro}
-                onCambio={setFiltro}
-                opciones={FILTROS_NEC.map((f) => ({
-                  valor: f.valor,
-                  texto: f.texto,
-                  cuenta: buscadas.filter(f.cumple).length,
-                }))}
-              />
-            </div>
-            <div className="flex items-baseline justify-between">
-              <h2 className="text-lg font-bold">Necesidades registradas</h2>
-              <span className="text-sm text-muted-foreground">{lista.length === 1 ? "1 necesidad" : `${lista.length} necesidades`}</span>
-            </div>
-            {lista.length === 0 && (
-              <p className="rounded-2xl border border-dashed p-6 text-center text-sm text-muted-foreground">No hay necesidades en esta vista.</p>
-            )}
-            <div className="space-y-3">
-              {lista.map((n) => (
-                <Card key={n.id} className="p-4">
-                  <div className="flex gap-3">
-                    <ImagenProducto nombre={n.producto.nombre} imagen={n.producto.imagen} className="size-16" />
-                    <div className="min-w-0 flex-1">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <h3 className="font-bold">{n.producto.nombre}</h3>
-                        <Badge variant={ESTADO[n.estado].variante}>{ESTADO[n.estado].texto}</Badge>
-                      </div>
-                      <p className="text-sm">
-                        <span className="font-semibold">
-                          {n.cantidad} {n.producto.unidad}
-                        </span>
-                        {n.precioActual && <span className="text-muted-foreground"> · hoy pagas {soles(n.precioActual)} c/u</span>}
-                        {n.marcaPreferida && (
-                          <span className="text-muted-foreground">
-                            {" "}
-                            · prefieres {n.marcaPreferida}
-                            {n.aceptaEquivalente ? " (o equivalente)" : " (solo esa marca)"}
-                          </span>
-                        )}
-                      </p>
-                      <p className="mt-1.5 inline-flex items-center gap-1.5 rounded-lg bg-secondary px-2.5 py-1 text-sm text-primary">
-                        <CalendarClock className="size-4" />
-                        Lo necesitas para el <b>{fechaConDia(n.fechaRequerida)}</b>
-                      </p>
-                    </div>
-                    {n.estado === "ACTIVA" && (
-                      <div className="flex gap-1">
-                        <Button variant="ghost" size="icon" aria-label="Editar pedido" onClick={() => abrirEdicion(n)}>
-                          <Pencil />
-                        </Button>
-                        <Button variant="ghost" size="icon" aria-label="Cancelar pedido" onClick={() => setBorrando(n)}>
-                          <Trash2 />
-                        </Button>
-                      </div>
-                    )}
-                  </div>
-                  <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-                    <SituacionPedido n={n} />
-                    <AccionCoincidencia n={n} alProponer={proponer} />
-                  </div>
-                </Card>
-              ))}
-            </div>
-          </div>
-          <Card className="h-fit bg-secondary/50 p-5">
-            <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-muted-foreground">De tu lista a una oportunidad</p>
-            <h2 className="mb-3 text-lg font-bold">Tu guía de compras</h2>
-            <ol className="space-y-3">
-              {GUIA.map((g, i) => (
-                <li key={g.t} className="flex gap-3">
-                  <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-card text-sm font-bold text-primary">{i + 1}</span>
-                  <div>
-                    <p className="font-semibold">{g.t}</p>
-                    <p className="text-sm text-muted-foreground">{g.d}</p>
-                  </div>
-                </li>
-              ))}
-            </ol>
-            <p className="mt-4 flex items-start gap-2 text-sm text-muted-foreground">
-              <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-primary" /> Revisa la fecha y la presentación antes de confirmar tu lista.
+        <div className="space-y-4">
+          <Pildoras
+            etiqueta="Filtrar pedidos"
+            valor={filtro}
+            onCambio={setFiltro}
+            opciones={FILTROS.map((f) => ({ valor: f.valor, texto: f.texto, cuenta: datos.filter(f.cumple).length }))}
+          />
+          {lista.length === 0 && (
+            <p className="rounded-2xl border border-dashed p-6 text-center text-sm text-muted-foreground">
+              {filtro === "EN_CURSO" ? "No tienes pedidos en curso. ¿Necesitas algo?" : "No hay pedidos en esta vista."}
             </p>
-            <Button asChild variant="outline" className="mt-4 w-full">
-              <Link to="/compras">
-                <Sparkles /> Ver compras en grupo
-              </Link>
-            </Button>
-          </Card>
+          )}
+          <div className="space-y-3">
+            {lista.map((n) => {
+              const c = compraDe(n);
+              const paso = pasoDe(n, c);
+              const conCompra = c && n.estado !== "ACTIVA";
+              const estado = conCompra ? estadoCompra(c) : null;
+              return (
+                <Card key={n.id} className={cn("p-4 sm:p-5", n.estado === "CANCELADA" && "opacity-60")}>
+                  <div className="flex flex-col gap-4 sm:flex-row sm:items-stretch">
+                    <div className="flex min-w-0 flex-1 gap-3">
+                      <ImagenProducto nombre={n.producto.nombre} imagen={n.producto.imagen} className="size-16" />
+                      <div className="min-w-0 flex-1 space-y-2">
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="min-w-0">
+                            <h3 className="text-lg font-bold leading-tight">{n.producto.nombre}</h3>
+                            <p className="text-sm text-muted-foreground">
+                              {n.cantidad} {n.producto.unidad}
+                              {n.estado === "CANCELADA" && " · cancelado"}
+                            </p>
+                          </div>
+                          {n.estado === "ACTIVA" && (
+                            <div className="flex shrink-0 gap-0.5">
+                              <Button variant="ghost" size="icon" aria-label="Editar pedido" onClick={() => abrirEdicion(n)}>
+                                <Pencil />
+                              </Button>
+                              <Button variant="ghost" size="icon" aria-label="Cancelar pedido" onClick={() => setBorrando(n)}>
+                                <Trash2 />
+                              </Button>
+                            </div>
+                          )}
+                        </div>
+                        {n.estado !== "CANCELADA" && <Pasos paso={paso} />}
+                      </div>
+                    </div>
+                    {n.estado !== "CANCELADA" && <FechaGrande n={n} c={c} />}
+                  </div>
+                  {n.estado !== "CANCELADA" && (
+                    <div className="mt-3 flex flex-col gap-2 border-t pt-3 sm:flex-row sm:items-center sm:justify-between">
+                      {estado ? (
+                        <p className={cn("flex items-center gap-2 rounded-lg px-3 py-1.5 text-sm font-semibold", estado.clase)}>
+                          <Info className="size-4 shrink-0" /> {estado.texto}
+                        </p>
+                      ) : (
+                        <SituacionPedido n={n} />
+                      )}
+                      {conCompra ? (
+                        <Button
+                          asChild
+                          size="sm"
+                          variant={
+                            c.miParticipacion?.debeAceptarPrecio || (c.entregaEstado === "ENTREGADA" && !c.miParticipacion?.recibido) ? "default" : "outline"
+                          }
+                        >
+                          <Link to={`/compras/${c.id}`}>
+                            {c.miParticipacion?.debeAceptarPrecio
+                              ? "Revisar el precio"
+                              : c.entregaEstado === "ENTREGADA" && !c.miParticipacion?.recibido
+                                ? "Confirmar que recibí"
+                                : "Ver mi compra"}{" "}
+                            <ArrowRight />
+                          </Link>
+                        </Button>
+                      ) : (
+                        <AccionCoincidencia n={n} alProponer={proponer} />
+                      )}
+                    </div>
+                  )}
+                </Card>
+              );
+            })}
+          </div>
         </div>
       )}
 

@@ -360,10 +360,10 @@ export default function CompraDetalle() {
           <b className="text-base">{fechaConDia(compra.fechaCierre)}</b>
           {compra.fechaCierre >= compra.hoy && <span className="text-xs text-muted-foreground">({relativo(compra.fechaCierre, compra.hoy)})</span>}
         </span>
-        <span className="flex items-center gap-2 text-sm">
-          <Truck className="size-5 text-exito" />
-          <span className="text-muted-foreground">Llega</span>
-          <b className="text-base">{rangoCorto(compra.entregaDesde, compra.entregaHasta)}</b>
+        <span className="flex items-center gap-2 rounded-xl bg-exito-suave px-3 py-1.5 text-exito">
+          <Truck className="size-5" />
+          <span className="text-sm font-semibold">Llega</span>
+          <b className="text-lg">{rangoCorto(compra.entregaDesde, compra.entregaHasta)}</b>
         </span>
         {requerida && clave !== "NO_SE_CONCRETO" && (
           <span
@@ -460,106 +460,117 @@ export default function CompraDetalle() {
             </Card>
           </div>
 
-          {/* Precio por cantidad */}
-          <Card className="p-5">
-            <div className="flex items-start justify-between gap-3">
-              <div>
-                <h2 className="flex items-center gap-2 font-bold">
+          {/* Lo detallado, plegado: la decisión no lo necesita a la vista */}
+          <details className="group rounded-2xl border bg-card">
+            <summary className="flex cursor-pointer list-none items-center justify-between gap-2 p-4 font-bold sm:p-5">
+              <span className="flex items-center gap-2">
+                <Users className="size-5 text-primary" /> Ver precios por cantidad y bodegas unidas
+              </span>
+              <span className="text-sm font-semibold text-primary group-open:hidden">Mostrar</span>
+              <span className="hidden text-sm font-semibold text-primary group-open:inline">Ocultar</span>
+            </summary>
+            <div className="space-y-5 border-t p-4 sm:p-5">
+              <Card className="p-5">
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <h2 className="flex items-center gap-2 font-bold">
+                      <span className="flex size-7 items-center justify-center rounded-full bg-secondary text-primary">
+                        <Users className="size-4" />
+                      </span>
+                      Precio por cantidad
+                    </h2>
+                    <p className="mt-2 text-3xl font-extrabold">
+                      {compra.total} <span className="text-sm font-normal text-muted-foreground">{unidad} reunidas</span>
+                    </p>
+                  </div>
+                  <div className="text-right">
+                    <p className="text-2xl font-extrabold text-primary">{soles(compra.precioFinal ?? resumen.precioActual)}</p>
+                    <p className="text-xs text-muted-foreground">por {singular(unidad)}</p>
+                  </div>
+                </div>
+                <div className="relative mt-6 h-3 rounded-full bg-lila">
+                  <div className="h-3 rounded-full bg-gradient-to-r from-primary to-naranja" style={{ width: pct(compra.total) }} />
+                  <div className="absolute -top-5 -translate-x-1/2 text-[10px] font-bold text-naranja-tinta" style={{ left: pct(compra.minimo) }}>
+                    Mínimo {compra.minimo}
+                  </div>
+                  <div className="absolute -top-1 h-5 w-0.5 bg-naranja-tinta" style={{ left: pct(compra.minimo) }} />
+                  {compra.tramos
+                    .slice(1)
+                    .map((t) =>
+                      t.desde !== compra.minimo ? (
+                        <div key={t.desde} className="absolute -top-1 h-5 w-px bg-muted-foreground/50" style={{ left: pct(t.desde) }} />
+                      ) : null,
+                    )}
+                </div>
+                <div className="relative mt-1 h-4 text-[10px] text-muted-foreground">
+                  {compra.tramos.slice(1).map((t) => (
+                    <span key={t.desde} className="absolute -translate-x-1/2" style={{ left: pct(t.desde) }}>
+                      {t.desde}
+                    </span>
+                  ))}
+                </div>
+                {resumen.faltanSiguiente !== null && resumen.precioSiguiente !== null && pendiente && (
+                  <p className="mt-2 text-sm font-semibold">
+                    Faltan <span className="text-primary">{resumen.faltanSiguiente}</span> para bajar a{" "}
+                    <span className="text-primary">{soles(resumen.precioSiguiente)}</span>
+                  </p>
+                )}
+                {sim && !mia && Number(cantidad) > 0 && (
+                  <p className="mt-2 rounded-xl bg-naranja-suave px-3 py-2 text-sm text-naranja-tinta">
+                    Con tu pedido de {sim.cantidad} llegan a {sim.totalConmigo} y el precio sería <b>{soles(sim.precioConmigo)}</b>.
+                  </p>
+                )}
+                <ul className="mt-3 space-y-1">
+                  {compra.tramos.map((t, i) => (
+                    <li
+                      key={t.desde}
+                      className={cn(
+                        "flex items-center justify-between rounded-lg px-3 py-2 text-sm",
+                        i === resumen.indiceTramo ? "border-2 border-primary bg-secondary/50 font-semibold" : "text-muted-foreground",
+                      )}
+                    >
+                      <span>{t.hasta === null ? `desde ${t.desde} ${unidad}` : `de ${t.desde} a ${t.hasta} ${unidad}`}</span>
+                      <span className="flex items-center gap-2">
+                        <b className="text-foreground">{soles(t.precio)}</b>
+                        {i === resumen.indiceTramo && <Badge variant="secondary">Precio actual</Badge>}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+                <p className="mt-3 text-xs text-muted-foreground">
+                  Mínimo para comprar en grupo: {compra.minimo}
+                  {resumen.faltaMinimo > 0 ? ` · faltan ${resumen.faltaMinimo}.` : " · alcanzado."}
+                </p>
+              </Card>
+
+              {/* Negocios unidos */}
+              <Card className="p-5">
+                <h2 className="mb-2 flex items-center gap-2 font-bold">
                   <span className="flex size-7 items-center justify-center rounded-full bg-secondary text-primary">
                     <Users className="size-4" />
                   </span>
-                  Precio por cantidad
+                  Negocios unidos
                 </h2>
-                <p className="mt-2 text-3xl font-extrabold">
-                  {compra.total} <span className="text-sm font-normal text-muted-foreground">{unidad} reunidas</span>
-                </p>
-              </div>
-              <div className="text-right">
-                <p className="text-2xl font-extrabold text-primary">{soles(compra.precioFinal ?? resumen.precioActual)}</p>
-                <p className="text-xs text-muted-foreground">por {singular(unidad)}</p>
-              </div>
-            </div>
-            <div className="relative mt-6 h-3 rounded-full bg-lila">
-              <div className="h-3 rounded-full bg-gradient-to-r from-primary to-naranja" style={{ width: pct(compra.total) }} />
-              <div className="absolute -top-5 -translate-x-1/2 text-[10px] font-bold text-naranja-tinta" style={{ left: pct(compra.minimo) }}>
-                Mínimo {compra.minimo}
-              </div>
-              <div className="absolute -top-1 h-5 w-0.5 bg-naranja-tinta" style={{ left: pct(compra.minimo) }} />
-              {compra.tramos
-                .slice(1)
-                .map((t) =>
-                  t.desde !== compra.minimo ? (
-                    <div key={t.desde} className="absolute -top-1 h-5 w-px bg-muted-foreground/50" style={{ left: pct(t.desde) }} />
-                  ) : null,
+                <div className="flex items-center gap-4">
+                  <p className="text-3xl font-extrabold">
+                    {compra.negocios} <span className="text-sm font-normal text-muted-foreground">negocios unidos</span>
+                  </p>
+                  <div className="flex flex-1 gap-1">
+                    {Array.from({ length: Math.min(compra.negocios, 12) }).map((_, i) => (
+                      <span key={i} className="h-2 flex-1 rounded-full bg-primary" />
+                    ))}
+                  </div>
+                </div>
+                {compra.negocios === 0 && pendiente && (
+                  <p className="mt-1 text-sm font-semibold text-primary">Aún no se une nadie: ¡puedes ser la primera bodega!</p>
                 )}
+                <p className="mt-2 flex items-start gap-2 text-xs text-muted-foreground">
+                  <EyeOff className="mt-0.5 size-4 shrink-0" />
+                  Nadie ve el nombre de tu bodega ni tu cantidad; el proveedor los verá solo si la compra se confirma.
+                </p>
+              </Card>
             </div>
-            <div className="relative mt-1 h-4 text-[10px] text-muted-foreground">
-              {compra.tramos.slice(1).map((t) => (
-                <span key={t.desde} className="absolute -translate-x-1/2" style={{ left: pct(t.desde) }}>
-                  {t.desde}
-                </span>
-              ))}
-            </div>
-            {resumen.faltanSiguiente !== null && resumen.precioSiguiente !== null && pendiente && (
-              <p className="mt-2 text-sm font-semibold">
-                Faltan <span className="text-primary">{resumen.faltanSiguiente}</span> para bajar a{" "}
-                <span className="text-primary">{soles(resumen.precioSiguiente)}</span>
-              </p>
-            )}
-            {sim && !mia && Number(cantidad) > 0 && (
-              <p className="mt-2 rounded-xl bg-naranja-suave px-3 py-2 text-sm text-naranja-tinta">
-                Con tu pedido de {sim.cantidad} llegan a {sim.totalConmigo} y el precio sería <b>{soles(sim.precioConmigo)}</b>.
-              </p>
-            )}
-            <ul className="mt-3 space-y-1">
-              {compra.tramos.map((t, i) => (
-                <li
-                  key={t.desde}
-                  className={cn(
-                    "flex items-center justify-between rounded-lg px-3 py-2 text-sm",
-                    i === resumen.indiceTramo ? "border-2 border-primary bg-secondary/50 font-semibold" : "text-muted-foreground",
-                  )}
-                >
-                  <span>{t.hasta === null ? `desde ${t.desde} ${unidad}` : `de ${t.desde} a ${t.hasta} ${unidad}`}</span>
-                  <span className="flex items-center gap-2">
-                    <b className="text-foreground">{soles(t.precio)}</b>
-                    {i === resumen.indiceTramo && <Badge variant="secondary">Precio actual</Badge>}
-                  </span>
-                </li>
-              ))}
-            </ul>
-            <p className="mt-3 text-xs text-muted-foreground">
-              Mínimo para comprar en grupo: {compra.minimo}
-              {resumen.faltaMinimo > 0 ? ` · faltan ${resumen.faltaMinimo}.` : " · alcanzado."}
-            </p>
-          </Card>
-
-          {/* Negocios unidos */}
-          <Card className="p-5">
-            <h2 className="mb-2 flex items-center gap-2 font-bold">
-              <span className="flex size-7 items-center justify-center rounded-full bg-secondary text-primary">
-                <Users className="size-4" />
-              </span>
-              Negocios unidos
-            </h2>
-            <div className="flex items-center gap-4">
-              <p className="text-3xl font-extrabold">
-                {compra.negocios} <span className="text-sm font-normal text-muted-foreground">negocios unidos</span>
-              </p>
-              <div className="flex flex-1 gap-1">
-                {Array.from({ length: Math.min(compra.negocios, 12) }).map((_, i) => (
-                  <span key={i} className="h-2 flex-1 rounded-full bg-primary" />
-                ))}
-              </div>
-            </div>
-            {compra.negocios === 0 && pendiente && (
-              <p className="mt-1 text-sm font-semibold text-primary">Aún no se une nadie: ¡puedes ser la primera bodega!</p>
-            )}
-            <p className="mt-2 flex items-start gap-2 text-xs text-muted-foreground">
-              <EyeOff className="mt-0.5 size-4 shrink-0" />
-              Nadie ve el nombre de tu bodega ni tu cantidad; el proveedor los verá solo si la compra se confirma.
-            </p>
-          </Card>
+          </details>
 
           {/* Entrega (solo confirmadas) */}
           {clave === "CONFIRMADA" && (

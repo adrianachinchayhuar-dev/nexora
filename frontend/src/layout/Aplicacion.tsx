@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
-import { Bell, ChevronDown, ClipboardList, Home, LineChart, LogOut, MessageCircle, PanelLeft, Plus, Sparkles, Store, Type, UserRound } from "lucide-react";
+import { Bell, ChevronDown, ClipboardList, Home, LogOut, MessageCircle, PanelLeft, Plus, Sparkles, Store, Type, UserRound } from "lucide-react";
 import { toast } from "sonner";
 import { SIGUIENTE_BARRA, usePreferencias } from "@/lib/preferencias";
 import { Button } from "@/components/ui/button";
@@ -35,17 +35,14 @@ const SECCIONES: { titulo: string; items: ItemNav[] }[] = [
     titulo: "Comprar",
     items: [
       { a: "/", texto: "Inicio", corto: "Inicio", icono: Home, fin: true },
-      { a: "/pedidos", texto: "Mis necesidades", corto: "Necesidades", icono: ClipboardList },
-      { a: "/compras", texto: "Compras en grupo", corto: "En grupo", icono: Sparkles, cuenta: "compras" },
-      { a: "/catalogo", texto: "Catálogo", corto: "Catálogo", icono: Store },
+      { a: "/pedidos", texto: "Mis pedidos", corto: "Pedidos", icono: ClipboardList, fin: true, cuenta: "seguimiento" },
+      { a: "/compras", texto: "Compras cerca", corto: "Cerca", icono: Sparkles, cuenta: "compras" },
+      { a: "/catalogo", texto: "Catálogo y precios", corto: "Catálogo", icono: Store },
     ],
   },
   {
-    titulo: "Mi actividad",
-    items: [
-      { a: "/seguimiento", texto: "Seguimiento", corto: "Seguimiento", icono: LineChart, cuenta: "seguimiento" },
-      { a: "/mensajes", texto: "Mensajes", corto: "Mensajes", icono: MessageCircle, cuenta: "mensajes" },
-    ],
+    titulo: "Conversar",
+    items: [{ a: "/mensajes", texto: "Mensajes", corto: "Mensajes", icono: MessageCircle, cuenta: "mensajes" }],
   },
 ];
 const NAV = SECCIONES.flatMap((s) => s.items);
@@ -161,7 +158,7 @@ export default function Aplicacion() {
         .then((lista) =>
           setCuentas((x) => ({
             ...x,
-            compras: lista.filter((c) => c.puedeUnirse || (c.miParticipacion && ["REUNIENDO", "ESPERANDO_PROVEEDOR"].includes(c.estadoVisible.clave))).length,
+            compras: lista.filter((c) => c.puedeUnirse && !c.miParticipacion).length,
             seguimiento: lista.filter((c) => c.miParticipacion && c.estadoVisible.clave !== "NO_SE_CONCRETO" && !c.miParticipacion.recibido).length,
           })),
         )
@@ -315,7 +312,7 @@ export default function Aplicacion() {
         )}
         <Button asChild className="hidden sm:inline-flex">
           <Link to="/pedidos/nuevo">
-            <Plus /> Nueva necesidad
+            <Plus /> Hacer un pedido
           </Link>
         </Button>
         <Campana />
@@ -381,7 +378,7 @@ export default function Aplicacion() {
       <GuiaNexora abierta={guia} onCambio={setGuia} bienvenida={bienvenida} />
 
       {/* Navegación inferior (celular) */}
-      <nav className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-6 border-t bg-card pb-[env(safe-area-inset-bottom)] lg:hidden" aria-label="Principal">
+      <nav className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t bg-card pb-[env(safe-area-inset-bottom)] lg:hidden" aria-label="Principal">
         {NAV.map(({ a, corto, icono: Icono, fin }) => (
           <NavLink
             key={a}

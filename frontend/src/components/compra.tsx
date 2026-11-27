@@ -4,7 +4,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { cn } from "@/lib/utils";
-import { diasEntre, entregaTexto, fechaConDia, fechaCorta, imagenProducto, relativo, singular, soles } from "@/lib/formato";
+import { diasEntre, entregaTexto, fechaConDia, fechaCorta, imagenProducto, rangoCorto, relativo, singular, soles } from "@/lib/formato";
 import type { ClaveVisible, Compra, EntregaEstado, Tramo } from "@/lib/tipos";
 
 // ---------- Estado visible (las 4 etiquetas de la tesis) ----------
@@ -257,14 +257,32 @@ export function TarjetaCompra({ compra }: { compra: Compra }) {
                 {producto.presentacion} · {compra.proveedor.razonSocial}
               </p>
             </div>
-            <p className="flex items-center gap-1.5 text-sm font-semibold">
-              <CalendarClock className="size-4 shrink-0 text-primary" /> {fraseFecha(compra)}
-            </p>
-            {llega !== null && clave !== "NO_SE_CONCRETO" && (
-              <Badge variant={llega ? "exito" : "destructive"} className="whitespace-normal">
-                {llega ? <CheckCircle2 /> : <TriangleAlert />} {llega ? "Llega a tiempo para tu fecha" : "Llega después de tu fecha"}
-              </Badge>
-            )}
+            {/* Fechas separadas: la entrega resaltada, el cierre aparte */}
+            <div className="flex flex-wrap items-center gap-2">
+              {clave === "NO_SE_CONCRETO" ? (
+                <span className="flex items-center gap-1.5 text-sm font-semibold text-muted-foreground">
+                  <CalendarClock className="size-4" /> {fraseFecha(compra)}
+                </span>
+              ) : (
+                <>
+                  <span
+                    className={cn(
+                      "flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-sm font-bold",
+                      llega === false ? "bg-destructive/10 text-destructive" : "bg-exito-suave text-exito",
+                    )}
+                  >
+                    <Truck className="size-4" />
+                    {compra.entregaEstado === "ENTREGADA" ? "Entregada" : `Llega ${rangoCorto(compra.entregaDesde, compra.entregaHasta)}`}
+                    {llega !== null && compra.entregaEstado !== "ENTREGADA" && <span className="font-semibold">· {llega ? "a tiempo" : "tarde para ti"}</span>}
+                  </span>
+                  {pendiente && compra.fechaCierre >= compra.hoy && (
+                    <span className="flex items-center gap-1 text-xs text-muted-foreground">
+                      <CalendarClock className="size-3.5" /> Únete hasta el {fechaConDia(compra.fechaCierre)}
+                    </span>
+                  )}
+                </>
+              )}
+            </div>
             <div className="space-y-1">
               <div className="h-2 overflow-hidden rounded-full bg-lila">
                 <span
