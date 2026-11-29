@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
-import { ArrowRight, Check, Eye, EyeOff, Sparkles } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, Eye, EyeOff, KeyRound, MailCheck, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -9,7 +9,7 @@ import { NativeSelect } from "@/components/ui/select";
 import { Alert } from "@/components/ui/alert";
 import { Girando } from "@/components/comun";
 import { useAuth } from "@/lib/auth";
-import { get } from "@/lib/api";
+import { get, post } from "@/lib/api";
 import type { Zona } from "@/lib/tipos";
 import { cn } from "@/lib/utils";
 
@@ -160,7 +160,12 @@ export function Ingresar() {
           <Input id="email" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="tucorreo@ejemplo.com" />
         </div>
         <div className="space-y-2">
-          <Label htmlFor="password">Contraseña</Label>
+          <div className="flex items-baseline justify-between gap-2">
+            <Label htmlFor="password">Contraseña</Label>
+            <Link to="/recuperar" className="text-sm font-semibold text-primary hover:underline">
+              ¿Olvidaste tu contraseña?
+            </Link>
+          </div>
           <Input id="password" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />
         </div>
         <Button type="submit" size="lg" className="w-full" disabled={enviando || !email || !password}>
@@ -334,6 +339,150 @@ export function Registro() {
           </Link>
         </p>
       </form>
+    </Marco>
+  );
+}
+
+/** «Olvidé mi contraseña»: 1) el correo recibe un código de 6 dígitos; 2) con el código se crea una contraseña nueva. */
+export function Recuperar({ rol = "COMPRADOR" }: { rol?: "COMPRADOR" | "PROVEEDOR" }) {
+  const navegar = useNavigate();
+  const acceso = rol === "PROVEEDOR" ? "/proveedor/ingresar" : "/ingresar";
+  const [paso, setPaso] = useState<1 | 2>(1);
+  const [email, setEmail] = useState("");
+  const [codigo, setCodigo] = useState("");
+  const [password, setPassword] = useState("");
+  const [repetir, setRepetir] = useState("");
+  const [ver, setVer] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [aviso, setAviso] = useState<string | null>(null);
+  const [enviando, setEnviando] = useState(false);
+
+  const pedirCodigo = async (e?: FormEvent) => {
+    e?.preventDefault();
+    setError(null);
+    setEnviando(true);
+    try {
+      const r = await post<{ mensaje: string }>("/auth/recuperar", { email: email.trim() });
+      setAviso(r.mensaje);
+      setPaso(2);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "No pudimos enviar el código.");
+    } finally {
+      setEnviando(false);
+    }
+  };
+
+  const cambiar = async (e: FormEvent) => {
+    e.preventDefault();
+    setError(null);
+    if (password.length < 8) return setError("La contraseña debe tener al menos 8 caracteres.");
+    if (password !== repetir) return setError("Las dos contraseñas no coinciden.");
+    setEnviando(true);
+    try {
+      const r = await post<{ mensaje: string }>("/auth/restablecer", { email: email.trim(), codigo: codigo.trim(), password });
+      toast.success(r.mensaje);
+      navegar(acceso);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "No pudimos cambiar la contraseña.");
+    } finally {
+      setEnviando(false);
+    }
+  };
+
+  return (
+    <Marco
+      imagen={rol === "PROVEEDOR" ? "/img/proveedor/hero.webp" : "/img/acceso.webp"}
+      rol={rol}
+      insignia="Recuperar acceso"
+      titulo={paso === 1 ? "¿Olvidaste tu contraseña?" : "Crea una contraseña nueva"}
+      subtitulo={paso === 1 ? "Escribe el correo de tu cuenta y te enviaremos un código de 6 dígitos." : `Escribe el código que enviamos a ${email}.`}
+    >
+      {paso === 1 ? (
+        <form onSubmit={pedirCodigo} className="space-y-4" noValidate>
+          {error && <Alert variant="destructive">{error}</Alert>}
+          <div className="space-y-2">
+            <Label htmlFor="rec-email">Correo</Label>
+            <Input
+              id="rec-email"
+              type="email"
+              autoComplete="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="tucorreo@ejemplo.com"
+            />
+          </div>
+          <Button type="submit" size="lg" className="w-full" disabled={enviando || !email.includes("@")}>
+            {enviando ? <Girando /> : <MailCheck />} Enviarme el código
+          </Button>
+          <Link to={acceso} className="flex items-center justify-center gap-1 text-sm font-semibold text-primary hover:underline">
+            <ArrowLeft className="size-4" /> Volver a iniciar sesión
+          </Link>
+        </form>
+      ) : (
+        <form onSubmit={cambiar} className="space-y-4" noValidate>
+          {aviso && <Alert variant="lila">{aviso}</Alert>}
+          {error && <Alert variant="destructive">{error}</Alert>}
+          <div className="space-y-2">
+            <Label htmlFor="rec-codigo">Código de 6 dígitos</Label>
+            <Input
+              id="rec-codigo"
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              maxLength={6}
+              value={codigo}
+              onChange={(e) => setCodigo(e.target.value.replace(/\D/g, ""))}
+              placeholder="123456"
+              className="text-center text-2xl font-bold tracking-[0.5em]"
+            />
+            <p className="text-xs text-muted-foreground">Vence en 15 minutos. Tienes 5 intentos.</p>
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="rec-pass">Contraseña nueva</Label>
+            <div className="relative">
+              <Input
+                id="rec-pass"
+                type={ver ? "text" : "password"}
+                autoComplete="new-password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                className="pr-11"
+              />
+              <button
+                type="button"
+                onClick={() => setVer(!ver)}
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground"
+                aria-label={ver ? "Ocultar contraseña" : "Mostrar contraseña"}
+              >
+                {ver ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+              </button>
+            </div>
+            <p className="text-xs text-muted-foreground">Mínimo 8 caracteres.</p>
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="rec-pass2">Repite la contraseña</Label>
+            <Input id="rec-pass2" type={ver ? "text" : "password"} autoComplete="new-password" value={repetir} onChange={(e) => setRepetir(e.target.value)} />
+          </div>
+          <Button type="submit" size="lg" className="w-full" disabled={enviando || codigo.length !== 6 || !password || !repetir}>
+            {enviando ? <Girando /> : <KeyRound />} Cambiar mi contraseña
+          </Button>
+          <div className="flex flex-wrap justify-between gap-2 text-sm">
+            <button type="button" onClick={() => pedirCodigo()} disabled={enviando} className="font-semibold text-primary hover:underline">
+              Enviar otro código
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setPaso(1);
+                setCodigo("");
+                setError(null);
+              }}
+              className="text-muted-foreground hover:underline"
+            >
+              Cambiar de correo
+            </button>
+          </div>
+        </form>
+      )}
     </Marco>
   );
 }

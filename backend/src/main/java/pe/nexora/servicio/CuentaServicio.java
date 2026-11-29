@@ -6,6 +6,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import pe.nexora.config.ApiException;
+import pe.nexora.config.LimiteIntentos;
 import pe.nexora.config.Reloj;
 import pe.nexora.dominio.Negocio;
 import pe.nexora.dominio.Sesion;
@@ -37,12 +38,13 @@ public class CuentaServicio {
     private final NotificacionServicio notificaciones;
     private final Vistas vistas;
     private final Reloj reloj;
+    private final LimiteIntentos limites;
     private final int horasSesion;
 
     public CuentaServicio(UsuarioRepositorio usuarios, NegocioRepositorio negocios, ProveedorRepositorio proveedores,
                           SesionRepositorio sesiones,
                           ZonaRepositorio zonas, PasswordEncoder codificador, NotificacionServicio notificaciones,
-                          Vistas vistas, Reloj reloj, @Value("${nexora.sesion.horas:12}") int horasSesion) {
+                          Vistas vistas, Reloj reloj, LimiteIntentos limites, @Value("${nexora.sesion.horas:12}") int horasSesion) {
         this.usuarios = usuarios;
         this.negocios = negocios;
         this.proveedores = proveedores;
@@ -52,6 +54,7 @@ public class CuentaServicio {
         this.notificaciones = notificaciones;
         this.vistas = vistas;
         this.reloj = reloj;
+        this.limites = limites;
         this.horasSesion = horasSesion;
     }
 
@@ -62,7 +65,8 @@ public class CuentaServicio {
     }
 
     @Transactional
-    public Dto.SesionVista registrar(Dto.RegistroRequest req) {
+    public Dto.SesionVista registrar(Dto.RegistroRequest req, String ip) {
+        limites.registrar(ip);
         String email = req.email().trim().toLowerCase();
         if (usuarios.existsByEmailIgnoreCase(email)) {
             throw ApiException.conflicto("Ya existe una cuenta con ese correo. Inicia sesión.");
@@ -92,9 +96,16 @@ public class CuentaServicio {
 
     @Transactional
     public Dto.SesionVista ingresar(Dto.LoginRequest req) {
+        // BCrypt: se compara la contraseña escrita con el hash guardado; la contraseña nunca se guarda ni se descifra.
+        limites.revisarLogin(req.email());
         Usuario u = usuarios.findByEmailIgnoreCase(req.email().trim())
                 .filter(x -> codificador.matches(req.password(), x.passwordHash))
-                .orElseThrow(() -> new ApiException(HttpStatus.UNAUTHORIZED, "Correo o contraseña incorrectos."));
+                .orElse(null);
+        if (u == null) {
+            limites.loginFallido(req.email());
+            throw new ApiException(HttpStatus.UNAUTHORIZED, "Correo o contraseña incorrectos.");
+        }
+        limites.loginCorrecto(req.email());
         if (!"ACTIVO".equals(u.estado)) {
             throw new ApiException(HttpStatus.FORBIDDEN, "Tu cuenta está suspendida. Escríbenos para revisarla.");
         }

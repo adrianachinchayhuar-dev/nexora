@@ -32,7 +32,7 @@ public class Seguridad {
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(a -> a
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
-                        .requestMatchers("/api/auth/registro", "/api/auth/login", "/api/zonas", "/api/salud").permitAll()
+                        .requestMatchers("/api/auth/registro", "/api/auth/login", "/api/auth/recuperar", "/api/auth/restablecer", "/api/zonas", "/api/salud").permitAll()
                         .requestMatchers("/api/auth/yo", "/api/auth/salir").authenticated()
                         .requestMatchers("/api/proveedor/**").hasRole("PROVEEDOR")
                         .requestMatchers("/api/**").hasRole("COMPRADOR")

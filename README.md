@@ -187,11 +187,12 @@ cd prototipo && for t in tests/*.test.cjs; do node "$t" >/dev/null && echo "PASS
 
 ## API (resumen)
 
-Todas las rutas empiezan con `/api`. Salvo registro, inicio de sesión, zonas y salud, requieren `Authorization: Bearer <token>`.
+Todas las rutas empiezan con `/api`. Salvo registro, inicio de sesión, recuperación de contraseña, zonas y salud, requieren `Authorization: Bearer <token>`.
 
 | Método | Ruta | Uso |
 |---|---|---|
 | POST | `/auth/registro`, `/auth/login`, `/auth/salir` | Cuenta y sesión |
+| POST | `/auth/recuperar` · `/auth/restablecer` | «Olvidé mi contraseña»: código de 6 dígitos al correo y contraseña nueva |
 | GET | `/auth/yo` · PUT `/perfil` | Datos de la cuenta y del negocio |
 | GET | `/zonas`, `/categorias`, `/catalogo?categoria=&q=` | Datos de referencia y catálogo |
 | GET | `/inicio` | Resumen de la pantalla de inicio |
@@ -224,6 +225,8 @@ Están en `backend/src/main/java/pe/nexora/reglas/` (`ReglasCompra.java`, `Regla
 - **Ahorro neto estimado** = cantidad × (precio de referencia − precio de la compra) − costo de entrega conocido. Es **referencial** sin precio individual, **preliminar** con precio individual y **confirmado** cuando el proveedor confirmó precio y costo de entrega.
 - **Compra propuesta**: cierra a más tardar en 5 días y antes de que la entrega deje de llegar a tiempo.
 - **Unidad de venta**: «2 cajas de aceite» se convierte en 24 botellas (1 caja = 12).
+- **Acceso seguro**: contraseñas con BCrypt; 5 intentos fallidos de inicio de sesión por correo bloquean 15 minutos; máximo 5 registros por conexión (IP) por hora y 3 códigos de recuperación por correo por hora (`VentanaIntentos.java`, con pruebas en `VentanaIntentosTest.java`).
+- **Recuperar contraseña**: el código de 6 dígitos se guarda cifrado con BCrypt, vence en 15 minutos, admite 5 intentos y solo vale el último pedido. La respuesta es la misma exista o no el correo. Al cambiar la contraseña se cierran todas las sesiones abiertas.
 - **Mensajería**: un negocio puede preguntar o escribir en las compras de su zona o en las que participa; las preguntas son anónimas; el proveedor ve «Bodega 1, 2…» hasta que la compra se confirma y el negocio participa; si la compra no se concretó, el chat queda en solo lectura.
 
 ## Configuración
@@ -235,6 +238,7 @@ Están en `backend/src/main/java/pe/nexora/reglas/` (`ReglasCompra.java`, `Regla
 | `DB_URL` | `jdbc:postgresql://localhost:5432/nexora` |
 | `DB_USER` / `DB_PASSWORD` | `nexora` / `nexora` |
 | `FRONTEND_URL` | `http://localhost:5173` |
+| `MAIL_HOST`, `MAIL_PORT`, `MAIL_USER`, `MAIL_PASSWORD`, `MAIL_FROM` | Vacío: sin servidor de correo, el código de recuperación se escribe en la consola del backend (modo desarrollo) |
 
 ## Problemas frecuentes
 

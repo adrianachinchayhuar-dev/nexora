@@ -38,6 +38,14 @@ public final class Dto {
                                @NotBlank(message = "Escribe tu contraseña.") String password) {
     }
 
+    public record RecuperarRequest(@NotBlank(message = "Escribe tu correo.") @Email(message = "El correo no es válido.") String email) {
+    }
+
+    public record RestablecerRequest(@NotBlank(message = "Escribe tu correo.") @Email(message = "El correo no es válido.") String email,
+                                     @NotBlank(message = "Escribe el código.") @Pattern(regexp = "\\s*\\d{6}\\s*", message = "El código tiene 6 dígitos.") String codigo,
+                                     @NotBlank(message = "Crea una contraseña.") @Size(min = 8, message = "La contraseña debe tener al menos 8 caracteres.") String password) {
+    }
+
     public record ZonaVista(String id, String distrito, String nombre) {
     }
 

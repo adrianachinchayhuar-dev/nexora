@@ -7,7 +7,7 @@ import { ContextoSesion, useAuth } from "@/lib/auth";
 import type { Rol } from "@/lib/tipos";
 import Aplicacion from "@/layout/Aplicacion";
 import AplicacionProveedor from "@/layout/AplicacionProveedor";
-import { Ingresar, Registro } from "@/pages/Acceso";
+import { Ingresar, Registro, Recuperar } from "@/pages/Acceso";
 import Inicio from "@/pages/Inicio";
 import Catalogo from "@/pages/Catalogo";
 import Pedidos from "@/pages/Pedidos";
@@ -60,7 +60,13 @@ const router = createBrowserRouter([
     path: "/proveedor",
     element: <Area rol="PROVEEDOR" />,
     children: [
-      { element: <SoloInvitado inicio="/proveedor" />, children: [{ path: "ingresar", element: <IngresarProveedor /> }] },
+      {
+        element: <SoloInvitado inicio="/proveedor" />,
+        children: [
+          { path: "ingresar", element: <IngresarProveedor /> },
+          { path: "recuperar", element: <Recuperar rol="PROVEEDOR" /> },
+        ],
+      },
       {
         element: <Protegida acceso="/proveedor/ingresar" />,
         children: [
@@ -88,6 +94,7 @@ const router = createBrowserRouter([
         children: [
           { path: "/ingresar", element: <Ingresar /> },
           { path: "/registro", element: <Registro /> },
+          { path: "/recuperar", element: <Recuperar /> },
         ],
       },
       {

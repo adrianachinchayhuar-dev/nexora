@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { ArrowRight, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -49,13 +49,25 @@ export default function IngresarProveedor() {
           <Input id="email" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="ventas@tuempresa.com" />
         </div>
         <div className="space-y-2">
-          <Label htmlFor="password">Contraseña</Label>
+          <div className="flex items-baseline justify-between gap-2">
+            <Label htmlFor="password">Contraseña</Label>
+            <Link to="/proveedor/recuperar" className="text-sm font-semibold text-primary hover:underline">
+              ¿Olvidaste tu contraseña?
+            </Link>
+          </div>
           <Input id="password" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />
         </div>
         <Button type="submit" size="lg" className="w-full" disabled={enviando || !email || !password}>
           {enviando ? <Girando /> : <ArrowRight />} Ingresar
         </Button>
-        <Button type="button" variant="outline" size="lg" className="h-auto min-h-12 w-full whitespace-normal py-2" disabled={enviando} onClick={() => enviar(undefined, true)}>
+        <Button
+          type="button"
+          variant="outline"
+          size="lg"
+          className="h-auto min-h-12 w-full whitespace-normal py-2"
+          disabled={enviando}
+          onClick={() => enviar(undefined, true)}
+        >
           <Sparkles /> Entrar con datos de prueba (Distribuidora Andina)
         </Button>
       </form>
