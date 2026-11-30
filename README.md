@@ -194,6 +194,7 @@ Todas las rutas empiezan con `/api`. Salvo registro, inicio de sesión, recupera
 | POST | `/auth/registro`, `/auth/login`, `/auth/salir` | Cuenta y sesión |
 | POST | `/auth/recuperar` · `/auth/restablecer` | «Olvidé mi contraseña»: código de 6 dígitos al correo y contraseña nueva |
 | GET | `/auth/yo` · PUT `/perfil` | Datos de la cuenta y del negocio |
+| POST | `/perfil/clave` | Cambiar la contraseña con sesión iniciada (`actual` y `nueva`, mínimo 8). Cierra las demás sesiones y conserva la actual |
 | GET | `/zonas`, `/categorias`, `/catalogo?categoria=&q=` | Datos de referencia y catálogo |
 | GET | `/inicio` | Resumen de la pantalla de inicio |
 | POST | `/necesidades/interpretar` | Ordena un pedido escrito en lenguaje cotidiano |

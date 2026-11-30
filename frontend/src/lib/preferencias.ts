@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 
 /** Cómo se ve la barra lateral en escritorio. */
 export type Barra = "completa" | "iconos" | "oculta";
@@ -18,30 +18,19 @@ function guardar(clave: string, valor: string) {
   }
 }
 
-/** Preferencias de vista de cada persona en este navegador: barra lateral y letra grande. */
+/** Preferencias de vista de cada persona en este navegador: barra lateral. */
 export function usePreferencias() {
   const [barra, setBarraEstado] = useState<Barra>(() => leer("nexora.barra", "completa") as Barra);
-  const [letraGrande, setLetraEstado] = useState(() => leer("nexora.letraGrande", "no") === "si");
-
-  useEffect(() => {
-    document.documentElement.style.fontSize = letraGrande ? "18px" : "";
-  }, [letraGrande]);
 
   const setBarra = useCallback((b: Barra) => {
     setBarraEstado(b);
     guardar("nexora.barra", b);
   }, []);
-  const alternarLetra = useCallback(() => {
-    setLetraEstado((v) => {
-      guardar("nexora.letraGrande", v ? "no" : "si");
-      return !v;
-    });
-  }, []);
 
   /** Margen izquierdo del contenido según la barra. */
   const margen = barra === "completa" ? "lg:pl-64" : barra === "iconos" ? "lg:pl-[76px]" : "lg:pl-0";
   const ancho = barra === "completa" ? "lg:flex w-64" : barra === "iconos" ? "lg:flex w-[76px]" : "lg:hidden";
-  return { barra, setBarra, letraGrande, alternarLetra, margen, ancho };
+  return { barra, setBarra, margen, ancho };
 }
 
 /** Siguiente estado al pulsar el botón de la barra: completa → solo íconos → oculta → completa. */

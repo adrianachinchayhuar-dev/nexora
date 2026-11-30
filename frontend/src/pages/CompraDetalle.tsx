@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 import {
@@ -6,7 +6,7 @@ import {
   BadgeCheck,
   CalendarClock,
   CheckCircle2,
-  ChevronDown,
+  ArrowRight,
   CircleAlert,
   EyeOff,
   HelpCircle,
@@ -71,43 +71,6 @@ function LineaAhorro({ ahorro, unidad, si }: { ahorro: Ahorro; unidad: string; s
       </p>
     );
   return <p className="text-base text-muted-foreground">Mismo precio que hoy</p>;
-}
-
-/** Sección plegada: se abre al tocar. */
-function Plegable({
-  id,
-  icono,
-  titulo,
-  abierta,
-  onCambio,
-  children,
-}: {
-  id?: string;
-  icono: ReactNode;
-  titulo: string;
-  abierta?: boolean;
-  onCambio?: (v: boolean) => void;
-  children: ReactNode;
-}) {
-  const [propia, setPropia] = useState(false);
-  const open = abierta ?? propia;
-  return (
-    <details
-      id={id}
-      open={open}
-      onToggle={(e) => (onCambio ?? setPropia)(e.currentTarget.open)}
-      className="group scroll-mt-20 rounded-2xl border bg-card"
-    >
-      <summary className="flex cursor-pointer list-none items-center justify-between gap-2 p-4 font-bold">
-        <span className="flex items-center gap-2 text-primary">
-          {icono}
-          <span className="text-foreground">{titulo}</span>
-        </span>
-        <ChevronDown className="size-5 text-muted-foreground transition-transform group-open:rotate-180" />
-      </summary>
-      <div className="border-t p-4">{children}</div>
-    </details>
-  );
 }
 
 /** «¿Me conviene?» en palabras simples, antes de unirse. */
@@ -215,7 +178,6 @@ export default function CompraDetalle() {
   const ver = params.get("ver");
   const { hash } = useLocation();
   const [oculta, setOculta] = useState(false);
-  const [preguntasAbiertas, setPreguntasAbiertas] = useState(params.get("ver") === "preguntas" || hash === "#mensajes");
 
   useEffect(() => {
     get<number[]>("/compras/ocultas")
@@ -227,7 +189,6 @@ export default function CompraDetalle() {
     // El chat privado vive en Mensajes; aquí quedan las preguntas de la compra.
     if (ver === "mensajes") navegar(`/mensajes?compra=${id}`, { replace: true });
     else if (ver === "preguntas" || hash === "#mensajes") {
-      setPreguntasAbiertas(true);
       window.setTimeout(() => document.getElementById("mensajes")?.scrollIntoView({ behavior: "smooth", block: "start" }), 600);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -334,8 +295,6 @@ export default function CompraDetalle() {
     .slice(0, 2)
     .join("")
     .toUpperCase();
-  const tope = Math.max(compra.minimo * 2, compra.total, compra.tramos[compra.tramos.length - 1]?.desde ?? compra.minimo);
-  const pct = (n: number) => `${Math.min(100, (n / tope) * 100)}%`;
 
 
   const ocultar = async () => {
@@ -350,8 +309,8 @@ export default function CompraDetalle() {
   };
 
   const pasos = [
-    { clave: "REUNIENDO", titulo: "Reuniendo negocios", texto: "Otros negocios se están sumando. Aún no hay precio final." },
-    { clave: "ESPERANDO_PROVEEDOR", titulo: "Esperando precio del proveedor", texto: "Se alcanzó el mínimo; el proveedor confirma stock, precio y fecha." },
+    { clave: "REUNIENDO", titulo: "Reuniendo bodegas", texto: "Otros negocios se están sumando. Aún no hay precio final." },
+    { clave: "ESPERANDO_PROVEEDOR", titulo: "Esperando al proveedor", texto: "Se alcanzó el mínimo; el proveedor confirma stock, precio y fecha." },
     { clave: "CONFIRMADA", titulo: "Confirmada", texto: "Precio y entrega comprometidos. El pago y la entrega se coordinan con el proveedor." },
   ];
   const indicePaso = pasos.findIndex((p) => p.clave === clave);
@@ -417,6 +376,47 @@ export default function CompraDetalle() {
             </div>
           )}
 
+          <div className="mt-4 space-y-3 border-t pt-3">
+            <p className="flex items-start gap-2 text-sm font-semibold">
+              <Users className="mt-0.5 size-4 shrink-0 text-primary" />
+              <span>
+                {compra.negocios} {compra.negocios === 1 ? "bodega" : "bodegas"} · {compra.total} de {compra.minimo} {unidad} ·{" "}
+                {resumen.alcanzaMinimo ? "mínimo alcanzado" : `faltan ${resumen.faltaMinimo} para el mínimo`}
+              </span>
+            </p>
+            <div>
+              <p className="mb-1.5 text-xs font-semibold text-muted-foreground">Precio por {singular(unidad)} según cuántas bodegas compran</p>
+              <ol className="flex flex-wrap items-center gap-x-1 gap-y-1.5 text-sm">
+                {compra.tramos.map((t, i) => {
+                  const activo = i === resumen.indiceTramo;
+                  return (
+                    <li key={t.desde} className="flex items-center gap-1" aria-current={activo ? "step" : undefined}>
+                      {i > 0 && <ArrowRight className="size-3.5 text-muted-foreground" />}
+                      <span
+                        className={cn(
+                          "rounded-lg border px-2.5 py-1",
+                          activo ? "border-primary bg-secondary font-bold text-primary" : "text-muted-foreground",
+                        )}
+                      >
+                        {i === 0 ? "Sola" : `${t.desde}+`} <b className={activo ? "" : "text-foreground"}>{soles(t.precio)}</b>
+                        {activo && <span className="ml-1 text-xs font-semibold">· ahora</span>}
+                      </span>
+                    </li>
+                  );
+                })}
+              </ol>
+              {resumen.faltanSiguiente !== null && resumen.precioSiguiente !== null && pendiente && (
+                <p className="mt-1.5 text-sm">
+                  Con <b className="text-primary">{resumen.faltanSiguiente}</b> {unidad} más, baja a <b className="text-primary">{soles(resumen.precioSiguiente)}</b>.
+                </p>
+              )}
+            </div>
+            <p className="flex items-start gap-1.5 text-xs text-muted-foreground">
+              <EyeOff className="mt-0.5 size-3.5 shrink-0" />
+              Nadie ve el nombre de tu bodega ni tu cantidad; el proveedor los ve solo si la compra se confirma.
+            </p>
+          </div>
+
           {mia?.debeAceptarPrecio ? (
             <div className="mt-4 space-y-3">
               <Alert variant="aviso">
@@ -462,6 +462,39 @@ export default function CompraDetalle() {
 
         {/* Columna de decisión */}
         <div className="min-w-0 space-y-4 lg:row-span-2">
+          <Card className="p-4">
+            <h2 className="mb-3 font-bold">¿Qué pasa ahora?</h2>
+            {clave === "NO_SE_CONCRETO" ? (
+              <Alert variant="lila">
+                <XCircle />
+                <div>La compra cerró sin alcanzar el mínimo o sin la confirmación del proveedor. Tu pedido sigue guardado para otra compra.</div>
+              </Alert>
+            ) : (
+              <ol className="space-y-2.5">
+                {pasos.map((p, i) => {
+                  const actual = i === indicePaso;
+                  const hecho = i < indicePaso;
+                  return (
+                    <li key={p.clave} className={cn("flex gap-3 rounded-xl p-2", actual && "bg-secondary")}>
+                      <span
+                        className={cn(
+                          "flex size-6 shrink-0 items-center justify-center rounded-full border-2 text-xs font-bold",
+                          actual ? "border-primary bg-primary text-primary-foreground" : hecho ? "border-exito bg-exito text-white" : "border-border text-muted-foreground",
+                        )}
+                      >
+                        {hecho ? <CheckCircle2 className="size-3.5" /> : i + 1}
+                      </span>
+                      <div>
+                        <p className={cn("text-sm font-semibold", actual ? "text-primary" : "text-muted-foreground")}>{p.titulo}</p>
+                        {actual && <p className="text-xs text-muted-foreground">{p.texto}</p>}
+                      </div>
+                    </li>
+                  );
+                })}
+              </ol>
+            )}
+          </Card>
+
           {mia ? (
             <Card>
               <CardHeader>
@@ -618,140 +651,36 @@ export default function CompraDetalle() {
             </Card>
           )}
 
-          {/* 4 · Todo lo demás, plegado */}
-          <div className="space-y-3">
-            <Plegable icono={<Users className="size-5" />} titulo="Precios por cantidad">
-              <div>
-                <p className="text-sm text-muted-foreground">
-                  <b className="text-foreground">{compra.total}</b> {unidad} reunidas · se vende por {producto.unidadVenta}
-                </p>
-                <div className="relative mt-7 h-3 rounded-full bg-lila">
-                  <div className="h-3 rounded-full bg-gradient-to-r from-primary to-naranja" style={{ width: pct(compra.total) }} />
-                  <div className="absolute -top-5 -translate-x-1/2 text-[10px] font-bold text-naranja-tinta" style={{ left: pct(compra.minimo) }}>
-                    Mínimo {compra.minimo}
+          {/* Avisos del proveedor: solo si hay */}
+          {compra.avisos.length > 0 && (
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2 text-base">
+                  <Megaphone className="size-5 text-primary" /> Avisos del proveedor
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-2">
+                {compra.avisos.map((a, i) => (
+                  <div key={i} className="rounded-xl bg-muted p-3 text-sm">
+                    <p>{a.texto}</p>
+                    <p className="mt-1 text-xs text-muted-foreground">{haceTiempo(a.creadoEn)}</p>
                   </div>
-                  <div className="absolute -top-1 h-5 w-0.5 bg-naranja-tinta" style={{ left: pct(compra.minimo) }} />
-                  {compra.tramos
-                    .slice(1)
-                    .map((t) =>
-                      t.desde !== compra.minimo ? (
-                        <div key={t.desde} className="absolute -top-1 h-5 w-px bg-muted-foreground/50" style={{ left: pct(t.desde) }} />
-                      ) : null,
-                    )}
-                </div>
-                <div className="relative mt-1 h-4 text-[10px] text-muted-foreground">
-                  {compra.tramos.slice(1).map((t) => (
-                    <span key={t.desde} className="absolute -translate-x-1/2" style={{ left: pct(t.desde) }}>
-                      {t.desde}
-                    </span>
-                  ))}
-                </div>
-                {resumen.faltanSiguiente !== null && resumen.precioSiguiente !== null && pendiente && (
-                  <p className="mt-2 text-sm font-semibold">
-                    Faltan <span className="text-primary">{resumen.faltanSiguiente}</span> para bajar a{" "}
-                    <span className="text-primary">{soles(resumen.precioSiguiente)}</span>
-                  </p>
-                )}
-                {sim && !mia && cantidadValida && (
-                  <p className="mt-2 rounded-xl bg-naranja-suave px-3 py-2 text-sm text-naranja-tinta">
-                    Con tu pedido de {sim.cantidad} llegan a {sim.totalConmigo} y el precio sería <b>{soles(sim.precioConmigo)}</b>.
-                  </p>
-                )}
-                <ul className="mt-3 space-y-1">
-                  {compra.tramos.map((t, i) => (
-                    <li
-                      key={t.desde}
-                      className={cn(
-                        "flex items-center justify-between gap-2 rounded-lg px-3 py-2 text-sm",
-                        i === resumen.indiceTramo ? "border-2 border-primary bg-secondary/50 font-semibold" : "text-muted-foreground",
-                      )}
-                    >
-                      <span>{t.hasta === null ? `desde ${t.desde} ${unidad}` : `de ${t.desde} a ${t.hasta} ${unidad}`}</span>
-                      <span className="flex items-center gap-2">
-                        <b className="text-foreground">{soles(t.precio)}</b>
-                        {i === resumen.indiceTramo && <Badge variant="secondary">Precio actual</Badge>}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-                <p className="mt-3 text-xs text-muted-foreground">
-                  Mínimo para comprar en grupo: {compra.minimo}
-                  {resumen.faltaMinimo > 0 ? ` · faltan ${resumen.faltaMinimo}.` : " · alcanzado."}
-                </p>
-              </div>
-            </Plegable>
+                ))}
+              </CardContent>
+            </Card>
+          )}
 
-            <Plegable icono={<Users className="size-5" />} titulo="Bodegas unidas">
-              <div className="flex items-center gap-4">
-                <p className="text-3xl font-extrabold">
-                  {compra.negocios} <span className="text-sm font-normal text-muted-foreground">{compra.negocios === 1 ? "bodega" : "bodegas"}</span>
-                </p>
-                <div className="flex flex-1 gap-1">
-                  {Array.from({ length: Math.min(compra.negocios, 12) }).map((_, i) => (
-                    <span key={i} className="h-2 flex-1 rounded-full bg-primary" />
-                  ))}
-                </div>
-              </div>
-              {compra.negocios === 0 && pendiente && <p className="mt-1 text-sm font-semibold text-primary">Aún no se une nadie: ¡puedes ser la primera bodega!</p>}
-              <p className="mt-2 flex items-start gap-2 text-xs text-muted-foreground">
-                <EyeOff className="mt-0.5 size-4 shrink-0" />
-                Nadie ve el nombre de tu bodega ni tu cantidad; el proveedor los verá solo si la compra se confirma.
-              </p>
-            </Plegable>
-
-            <Plegable icono={<Users className="size-5" />} titulo="¿Qué pasa ahora?">
-              {clave === "NO_SE_CONCRETO" ? (
-                <Alert variant="lila">
-                  <XCircle />
-                  <div>La compra cerró sin alcanzar el mínimo o sin la confirmación del proveedor. Tu pedido sigue guardado para otra compra.</div>
-                </Alert>
-              ) : (
-                <ol className="space-y-3">
-                  {pasos.map((p, i) => {
-                    const actual = i === indicePaso;
-                    const hecho = i < indicePaso;
-                    return (
-                      <li key={p.clave} className="flex gap-3">
-                        <span
-                          className={cn(
-                            "flex size-7 shrink-0 items-center justify-center rounded-full border-2 text-xs",
-                            actual
-                              ? "border-primary bg-primary text-primary-foreground"
-                              : hecho
-                                ? "border-exito bg-exito text-white"
-                                : "border-border text-muted-foreground",
-                          )}
-                        >
-                          {hecho ? <CheckCircle2 className="size-4" /> : i + 1}
-                        </span>
-                        <div>
-                          <p className={cn("text-sm font-semibold", actual && "text-primary")}>{p.titulo}</p>
-                          {actual && <p className="text-xs text-muted-foreground">{p.texto}</p>}
-                        </div>
-                      </li>
-                    );
-                  })}
-                </ol>
-              )}
-            </Plegable>
-
-            <Plegable id="mensajes" icono={<HelpCircle className="size-5" />} titulo="Preguntas de la compra" abierta={preguntasAbiertas} onCambio={setPreguntasAbiertas}>
+          {/* Preguntas: siempre a la vista */}
+          <Card id="mensajes" className="scroll-mt-20">
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2 text-base">
+                <HelpCircle className="size-5 text-primary" /> Preguntas de la compra
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
               <MensajesDeCompra compraId={compra.id} solo="preguntas" />
-            </Plegable>
-
-            {compra.avisos.length > 0 && (
-              <Plegable icono={<Megaphone className="size-5" />} titulo="Avisos del proveedor">
-                <div className="space-y-2">
-                  {compra.avisos.map((a, i) => (
-                    <div key={i} className="rounded-xl bg-muted p-3 text-sm">
-                      <p>{a.texto}</p>
-                      <p className="mt-1 text-xs text-muted-foreground">{haceTiempo(a.creadoEn)}</p>
-                    </div>
-                  ))}
-                </div>
-              </Plegable>
-            )}
-          </div>
+            </CardContent>
+          </Card>
         </div>
       </div>
 

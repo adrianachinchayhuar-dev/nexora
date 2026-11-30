@@ -39,6 +39,7 @@ export default function Mensajes() {
       <Encabezado
         titulo="Mensajes"
         etiqueta="Conversaciones"
+        imagen="/img/cabeceras/seguimiento.webp"
         descripcion="Tus chats privados con los proveedores. Las preguntas de cada compra están dentro de la compra en grupo."
       />
       {error && <ErrorCarga mensaje={error} reintentar={recargar} />}

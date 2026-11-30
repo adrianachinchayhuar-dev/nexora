@@ -1,20 +1,90 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { Link } from "react-router-dom";
-import { CircleCheck, Circle, Clock, MapPin, Pencil, Phone, Save, ShieldCheck, Store, User } from "lucide-react";
+import { CircleCheck, Circle, Clock, KeyRound, MapPin, MapPinned, Pencil, Phone, Save, ShieldCheck, Store, User } from "lucide-react";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { NativeSelect } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { Encabezado, Girando } from "@/components/comun";
 import { useAuth } from "@/lib/auth";
-import { get, put } from "@/lib/api";
+import { get, post, put } from "@/lib/api";
 import { useApi } from "@/lib/useApi";
 import { soles } from "@/lib/formato";
 import type { Compra, Cuenta, Necesidad, Zona } from "@/lib/tipos";
+
+function CambiarClave({ abierto, onCambio }: { abierto: boolean; onCambio: (v: boolean) => void }) {
+  const [actual, setActual] = useState("");
+  const [nueva, setNueva] = useState("");
+  const [repetir, setRepetir] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [guardando, setGuardando] = useState(false);
+
+  const cerrar = (v: boolean) => {
+    onCambio(v);
+    if (!v) {
+      setActual("");
+      setNueva("");
+      setRepetir("");
+      setError(null);
+    }
+  };
+
+  const enviar = async (e: FormEvent) => {
+    e.preventDefault();
+    if (nueva.length < 8) return setError("La contraseña nueva debe tener al menos 8 caracteres.");
+    if (nueva !== repetir) return setError("Las dos contraseñas nuevas no son iguales.");
+    setError(null);
+    setGuardando(true);
+    try {
+      const r = await post<{ mensaje: string }>("/perfil/clave", { actual, nueva });
+      toast.success(r.mensaje);
+      cerrar(false);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "No se pudo cambiar la contraseña.");
+    } finally {
+      setGuardando(false);
+    }
+  };
+
+  return (
+    <Dialog open={abierto} onOpenChange={cerrar}>
+      <DialogContent>
+        <form onSubmit={enviar} className="space-y-4">
+          <DialogHeader>
+            <DialogTitle>Cambiar contraseña</DialogTitle>
+            <DialogDescription>Escribe la que usas ahora y elige una nueva de al menos 8 caracteres.</DialogDescription>
+          </DialogHeader>
+          {error && <Alert variant="destructive">{error}</Alert>}
+          <div className="space-y-1.5">
+            <Label htmlFor="clave-actual">Contraseña actual</Label>
+            <Input id="clave-actual" type="password" autoComplete="current-password" value={actual} onChange={(e) => setActual(e.target.value)} />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="clave-nueva">Contraseña nueva</Label>
+            <Input id="clave-nueva" type="password" autoComplete="new-password" value={nueva} onChange={(e) => setNueva(e.target.value)} />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="clave-repetir">Repite la contraseña nueva</Label>
+            <Input id="clave-repetir" type="password" autoComplete="new-password" value={repetir} onChange={(e) => setRepetir(e.target.value)} />
+          </div>
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={() => cerrar(false)}>
+              Cancelar
+            </Button>
+            <Button type="submit" disabled={guardando || !actual || !nueva || !repetir}>
+              {guardando && <Girando />} Cambiar contraseña
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}
 
 export default function Perfil() {
   const { cuenta, actualizar } = useAuth();
@@ -33,6 +103,7 @@ export default function Perfil() {
   const [error, setError] = useState<string | null>(null);
   const [guardando, setGuardando] = useState(false);
   const [editando, setEditando] = useState(false);
+  const [claveAbierta, setClaveAbierta] = useState(false);
   const { datos: necesidades } = useApi<Necesidad[]>("/necesidades");
   const { datos: participaciones } = useApi<Compra[]>("/participaciones");
 
@@ -82,12 +153,14 @@ export default function Perfil() {
       { icono: Store, texto: "Negocio", valor: f.nombre },
       { icono: User, texto: "Responsable", valor: f.responsable },
       { icono: Phone, texto: "Celular", valor: f.celular },
-      { icono: MapPin, texto: "Dirección", valor: `${f.direccion}${zonaNombre ? ` · ${zonaNombre}` : ""}` },
+      { icono: MapPin, texto: "Dirección", valor: f.direccion },
+      { icono: MapPinned, texto: "Zona de abastecimiento", valor: zonaNombre ?? "Sin indicar" },
       { icono: Clock, texto: "Horario", valor: f.horario || "Sin indicar" },
     ];
     return (
       <div className="mx-auto max-w-6xl">
         <Encabezado titulo="Mi perfil" etiqueta="Tu negocio" imagen="/img/cabeceras/perfil.webp" descripcion="La información de tu negocio, siempre a mano." />
+        <CambiarClave abierto={claveAbierta} onCambio={setClaveAbierta} />
         <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_320px]">
           <div className="min-w-0 space-y-5">
             <Card className="p-5">
@@ -106,9 +179,14 @@ export default function Perfil() {
                     <p className="text-sm text-muted-foreground">{cuenta?.email}</p>
                   </div>
                 </div>
-                <Button variant="outline" onClick={() => setEditando(true)}>
-                  <Pencil /> Editar información
-                </Button>
+                <div className="flex flex-wrap gap-2">
+                  <Button variant="outline" onClick={() => setEditando(true)}>
+                    <Pencil /> Editar información
+                  </Button>
+                  <Button variant="outline" onClick={() => setClaveAbierta(true)}>
+                    <KeyRound /> Cambiar contraseña
+                  </Button>
+                </div>
               </div>
               <dl className="mt-5 grid gap-x-6 gap-y-4 sm:grid-cols-2">
                 {filas.map(({ icono: Icono, texto, valor }) => (

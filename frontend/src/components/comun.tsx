@@ -30,14 +30,16 @@ export function Encabezado({ titulo, descripcion, accion, className, imagen, eti
           <img
             src={imagen}
             alt=""
-            className="absolute inset-y-0 right-0 hidden h-full w-[46%] object-cover sm:block [mask-image:linear-gradient(to_right,transparent,black_30%)]"
+            className="absolute inset-y-0 right-0 hidden h-full w-[46%] object-cover object-right [mask-image:linear-gradient(to_right,transparent,black_30%)] sm:block"
           />
-          <div className="relative flex min-h-[132px] max-w-[60%] flex-col justify-center gap-1 px-6 py-6 max-sm:max-w-none sm:px-7">
+          <div className="relative flex min-h-[132px] max-w-[60%] max-sm:min-h-0 flex-col justify-center gap-1 px-6 py-6 max-sm:max-w-none max-sm:pb-3 sm:px-7">
             {etiqueta && <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-primary">{etiqueta}</p>}
             <h1 className="text-2xl font-extrabold sm:text-[2rem] sm:leading-tight">{titulo}</h1>
-            {descripcion && <p className="text-sm text-muted-foreground sm:text-[15px]">{descripcion}</p>}
+            {descripcion && <div className="text-sm text-muted-foreground sm:text-[15px]">{descripcion}</div>}
             {accion && <div className="mt-2">{accion}</div>}
           </div>
+          {/* En celular la imagen va debajo del texto, completa y sin recortes raros */}
+          <img src={imagen} alt="" className="block h-28 w-full object-cover object-right sm:hidden [mask-image:linear-gradient(to_bottom,transparent,black_35%)]" />
         </section>
       </div>
     );

@@ -151,6 +151,21 @@ public class CuentaServicio {
         return cuenta(usuarioId);
     }
 
+    /** Cambia la contraseña de quien tiene sesión. Las demás sesiones se cierran; la actual sigue abierta. */
+    @Transactional
+    public void cambiarClave(Long usuarioId, String tokenActual, Dto.CambiarClaveRequest req) {
+        Usuario u = usuarios.findById(usuarioId).orElseThrow();
+        limites.revisarLogin(u.email);
+        if (!codificador.matches(req.actual(), u.passwordHash)) {
+            limites.loginFallido(u.email);
+            throw ApiException.invalido("Tu contraseña actual no es correcta.");
+        }
+        limites.loginCorrecto(u.email);
+        u.passwordHash = codificador.encode(req.nueva());
+        usuarios.save(u);
+        sesiones.deleteByUsuarioIdAndTokenNot(usuarioId, tokenActual == null ? "" : tokenActual);
+    }
+
     private String nuevaSesion(Long usuarioId) {
         byte[] bytes = new byte[32];
         AZAR.nextBytes(bytes);

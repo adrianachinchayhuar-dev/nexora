@@ -60,6 +60,10 @@ public final class Dto {
     public record SesionVista(String token, CuentaVista cuenta) {
     }
 
+    public record CambiarClaveRequest(@NotBlank(message = "Escribe tu contraseña actual.") String actual,
+                                      @NotBlank(message = "Escribe la contraseña nueva.") @Size(min = 8, message = "La contraseña nueva debe tener al menos 8 caracteres.") String nueva) {
+    }
+
     public record PerfilRequest(
             @NotBlank(message = "Escribe el nombre de tu negocio.") @Size(max = 120) String nombre,
             @NotBlank(message = "Escribe el nombre del responsable.") @Size(max = 120) String responsable,

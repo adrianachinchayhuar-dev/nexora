@@ -82,6 +82,13 @@ public class CuentaControlador {
         return cuentas.cuenta(actual.id());
     }
 
+    @PostMapping("/perfil/clave")
+    public Dto.MensajeVista cambiarClave(@Valid @RequestBody Dto.CambiarClaveRequest req, HttpServletRequest request) {
+        String cabecera = request.getHeader("Authorization");
+        cuentas.cambiarClave(actual.id(), cabecera != null && cabecera.startsWith("Bearer ") ? cabecera.substring(7).trim() : null, req);
+        return new Dto.MensajeVista("Listo, cambiaste tu contraseña. Las demás sesiones abiertas se cerraron.");
+    }
+
     @PutMapping("/perfil")
     public Dto.CuentaVista perfil(@Valid @RequestBody Dto.PerfilRequest req) {
         return cuentas.actualizarPerfil(actual.id(), req);

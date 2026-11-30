@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 import { toast } from "sonner";
 import { Link, NavLink, Outlet, useLocation, useNavigate, useOutletContext } from "react-router-dom";
-import { Bell, ChevronDown, FlaskConical, Home, LogOut, MessageCircle, MessageSquareWarning, PanelLeft, Sparkles, Type } from "lucide-react";
+import { Bell, ChevronDown, FlaskConical, Home, LogOut, MessageCircle, MessageSquareWarning, PanelLeft, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { SIGUIENTE_BARRA, usePreferencias } from "@/lib/preferencias";
 import {
@@ -47,7 +47,7 @@ export default function AplicacionProveedor() {
     incidenciasAbiertas: panel?.incidenciasAbiertas ?? 0,
     mensajes: (panel?.mensajesSinLeer ?? 0) + (panel?.preguntasSinResponder ?? 0),
   };
-  const { barra, setBarra, letraGrande, alternarLetra, margen, ancho } = usePreferencias();
+  const { barra, setBarra, margen, ancho } = usePreferencias();
   const compacta = barra === "iconos";
 
   // Aviso emergente cuando aumenta algo que el proveedor debe atender (lo hace el bodeguero en la otra ventana).
@@ -197,14 +197,6 @@ export default function AplicacionProveedor() {
               <span className="block text-xs font-normal text-muted-foreground">{cuenta?.email}</span>
             </DropdownMenuLabel>
             <DropdownMenuSeparator />
-            <DropdownMenuItem
-              onSelect={(e) => {
-                e.preventDefault();
-                alternarLetra();
-              }}
-            >
-              <Type /> Letra grande: {letraGrande ? "sí" : "no"}
-            </DropdownMenuItem>
             {MODO_DEMO && (
               <DropdownMenuItem onSelect={() => navegar("/proveedor/datos-de-prueba")}>
                 <FlaskConical /> Datos de prueba

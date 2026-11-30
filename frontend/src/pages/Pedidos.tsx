@@ -7,7 +7,7 @@ import { Card } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { CargandoLista, ErrorCarga, Girando, Pildoras, Vacio } from "@/components/comun";
+import { CargandoLista, Encabezado, ErrorCarga, Girando, Pildoras, Vacio } from "@/components/comun";
 import { ImagenProducto, TEXTO_ENTREGA } from "@/components/compra";
 import { useApi } from "@/lib/useApi";
 import { del, post, put } from "@/lib/api";
@@ -222,22 +222,28 @@ export default function Pedidos() {
 
   return (
     <div className="mx-auto max-w-5xl">
-      <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="text-3xl font-extrabold">Mis pedidos</h1>
-          <p className="text-muted-foreground">Todo lo que pediste y en qué va cada pedido.</p>
-          {ahorro > 0 && (
-            <p className="mt-1 text-sm font-semibold text-exito">
-              <PiggyBank className="mr-1 inline size-4" /> Ahorro estimado en tus compras en grupo: {soles(ahorro)}
-            </p>
-          )}
-        </div>
-        <Button asChild className="sm:hidden">
-          <Link to="/pedidos/nuevo">
-            <Plus /> Hacer un pedido
-          </Link>
-        </Button>
-      </div>
+      <Encabezado
+        titulo="Mis pedidos"
+        etiqueta="Tus necesidades"
+        imagen="/img/cabeceras/necesidades.webp"
+        descripcion={
+          <>
+            <p>Todo lo que pediste y en qué va cada pedido.</p>
+            {ahorro > 0 && (
+              <p className="mt-1 text-sm font-semibold text-exito">
+                <PiggyBank className="mr-1 inline size-4" /> Ahorro estimado en tus compras en grupo: {soles(ahorro)}
+              </p>
+            )}
+          </>
+        }
+        accion={
+          <Button asChild className="sm:hidden">
+            <Link to="/pedidos/nuevo">
+              <Plus /> Hacer un pedido
+            </Link>
+          </Button>
+        }
+      />
       {error && <ErrorCarga mensaje={error} reintentar={recargar} />}
       {cargando && !datos && <CargandoLista />}
       {datos?.length === 0 && (

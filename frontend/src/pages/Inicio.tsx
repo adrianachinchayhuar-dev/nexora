@@ -73,6 +73,7 @@ function QueNecesitas({ nombre, ahorro }: { nombre: string; ahorro: number }) {
           </Link>
         )}
       </form>
+      <img src="/img/inicio.webp" alt="" className="block h-28 w-full object-cover object-[center_20%] [mask-image:linear-gradient(to_bottom,transparent,black_35%)] sm:h-36 lg:hidden" />
     </section>
   );
 }

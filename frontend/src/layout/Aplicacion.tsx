@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
-import { Bell, ChevronDown, ClipboardList, Home, LogOut, MessageCircle, PanelLeft, Plus, Sparkles, Store, Type, UserRound } from "lucide-react";
+import { Bell, ChevronDown, ClipboardList, Home, LogOut, MessageCircle, PanelLeft, Plus, Sparkles, Store , UserRound } from "lucide-react";
 import { toast } from "sonner";
 import { SIGUIENTE_BARRA, usePreferencias } from "@/lib/preferencias";
 import { Button } from "@/components/ui/button";
@@ -148,7 +148,7 @@ export default function Aplicacion() {
   const [nexi, setNexi] = useState(false);
   const [bienvenida, setBienvenida] = useState(false);
   const claveBienvenida = `nexora.bienvenida.${cuenta?.usuarioId}`;
-  const { barra, setBarra, letraGrande, alternarLetra, margen, ancho } = usePreferencias();
+  const { barra, setBarra, margen, ancho } = usePreferencias();
   const compacta = barra === "iconos";
 
   const antes = useRef<number | null>(null);
@@ -335,14 +335,6 @@ export default function Aplicacion() {
             <DropdownMenuSeparator />
             <DropdownMenuItem onSelect={() => navegar("/perfil")}>
               <UserRound /> Mi perfil
-            </DropdownMenuItem>
-            <DropdownMenuItem
-              onSelect={(e) => {
-                e.preventDefault();
-                alternarLetra();
-              }}
-            >
-              <Type /> Letra grande: {letraGrande ? "sí" : "no"}
             </DropdownMenuItem>
             <DropdownMenuItem onSelect={abrirGuia}>
               <Sparkles /> ¿Cómo funciona NEXORA?
