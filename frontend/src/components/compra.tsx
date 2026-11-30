@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { CalendarClock, CheckCircle2, ChevronRight, Clock3, PackageCheck, Truck, TriangleAlert, Users, XCircle } from "lucide-react";
+import { CalendarClock, CheckCircle2, ChevronRight, Clock3, Truck, TriangleAlert, Users, XCircle } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
@@ -211,111 +211,67 @@ export function TextoAhorro({ monto, si = false }: { monto: number; si?: boolean
   return <span className="text-muted-foreground">Mismo precio que hoy</span>;
 }
 
+/** Un solo estado, en palabras simples. */
+export function estadoSimple(compra: Compra): { texto: string; variante: "info" | "aviso" | "exito" | "muted" | "naranja" } {
+  const clave = compra.estadoVisible.clave;
+  if (clave === "NO_SE_CONCRETO") return { texto: "No se concretó", variante: "muted" };
+  if (clave === "CONFIRMADA") return { texto: "Confirmada", variante: "exito" };
+  if (compra.miParticipacion) return { texto: "Estás dentro", variante: "naranja" };
+  if (compra.puedeUnirse) return { texto: "Puedes unirte", variante: "info" };
+  return { texto: compra.estadoVisible.texto, variante: "aviso" };
+}
+
 export function TarjetaCompra({ compra }: { compra: Compra }) {
-  const { producto, estadoVisible, resumen } = compra;
-  const clave = estadoVisible.clave;
-  const pendiente = clave === "REUNIENDO" || clave === "ESPERANDO_PROVEEDOR";
+  const { producto, resumen } = compra;
+  const clave = compra.estadoVisible.clave;
   const mia = compra.miParticipacion;
   const sim = compra.simulacion;
   const u = producto.unidad;
   const llega = mia ? (mia.fechaRequerida ? mia.llegaATiempo : null) : sim ? sim.llegaATiempo : null;
   const precio = compra.precioFinal ?? resumen.precioActual;
-
-  let avance: string;
-  if (clave === "NO_SE_CONCRETO") avance = `No se juntó lo suficiente (${compra.total} de ${compra.minimo} ${u})`;
-  else if (!resumen.alcanzaMinimo)
-    avance =
-      compra.negocios === 0
-        ? `Sé la primera bodega · el grupo necesita ${resumen.faltaMinimo} ${u}`
-        : `Faltan ${resumen.faltaMinimo} ${u} para llegar al mínimo`;
-  else if (pendiente && resumen.faltanSiguiente !== null && resumen.precioSiguiente !== null)
-    avance = `Mínimo alcanzado · con ${resumen.faltanSiguiente} ${u} más baja a ${soles(resumen.precioSiguiente)}`;
-  else avance = `Se juntaron ${compra.total} ${u} ✓`;
+  const estado = estadoSimple(compra);
 
   return (
     <Link to={`/compras/${compra.id}`} className="group block focus-visible:outline-none">
-      <Card className="h-full p-4 transition-shadow group-hover:shadow-md group-focus-visible:ring-2 group-focus-visible:ring-ring sm:p-5">
+      <Card
+        className={cn(
+          "h-full p-4 transition-shadow group-hover:shadow-md group-focus-visible:ring-2 group-focus-visible:ring-ring sm:p-5",
+          clave === "NO_SE_CONCRETO" && "opacity-60",
+        )}
+      >
         <div className="flex gap-4">
           <ImagenProducto nombre={producto.nombre} imagen={producto.imagen} className="size-16 bg-secondary sm:size-20" />
           <div className="min-w-0 flex-1 space-y-2">
-            <div className="flex flex-wrap items-center gap-1.5">
-              <EstadoBadge clave={clave} texto={estadoVisible.texto} className="whitespace-normal" />
-              {mia && (
-                <Badge variant="naranja" className="whitespace-normal">
-                  Estás dentro · {mia.cantidad} {u}
-                </Badge>
-              )}
-              {compra.entregaEstado && compra.entregaEstado !== "EN_PREPARACION" && (
-                <Badge variant={compra.entregaEstado === "RETRASADA" ? "destructive" : "secondary"}>
-                  <PackageCheck /> {TEXTO_ENTREGA[compra.entregaEstado]}
-                </Badge>
-              )}
-            </div>
             <div>
               <h3 className="text-lg font-bold leading-snug">{producto.nombre}</h3>
-              <p className="truncate text-sm text-muted-foreground">
-                {producto.presentacion} · {compra.proveedor.razonSocial}
-              </p>
+              <Badge variant={estado.variante} className="mt-1 whitespace-normal">
+                {estado.texto}
+              </Badge>
             </div>
-            {/* Fechas separadas: la entrega resaltada, el cierre aparte */}
-            <div className="flex flex-wrap items-center gap-2">
-              {clave === "NO_SE_CONCRETO" ? (
-                <span className="flex items-center gap-1.5 text-sm font-semibold text-muted-foreground">
-                  <CalendarClock className="size-4" /> {fraseFecha(compra)}
-                </span>
-              ) : (
-                <>
-                  <span
-                    className={cn(
-                      "flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-sm font-bold",
-                      llega === false ? "bg-destructive/10 text-destructive" : "bg-exito-suave text-exito",
-                    )}
-                  >
-                    <Truck className="size-4" />
-                    {compra.entregaEstado === "ENTREGADA" ? "Entregada" : `Llega ${rangoCorto(compra.entregaDesde, compra.entregaHasta)}`}
-                    {llega !== null && compra.entregaEstado !== "ENTREGADA" && <span className="font-semibold">· {llega ? "a tiempo" : "tarde para ti"}</span>}
-                  </span>
-                  {pendiente && compra.fechaCierre >= compra.hoy && (
-                    <span className="flex items-center gap-1 text-xs text-muted-foreground">
-                      <CalendarClock className="size-3.5" /> Únete hasta el {fechaConDia(compra.fechaCierre)}
-                    </span>
-                  )}
-                </>
-              )}
-            </div>
-            <div className="space-y-1">
-              <div className="h-2 overflow-hidden rounded-full bg-lila">
-                <span
-                  className={cn("block h-full rounded-full", clave === "CONFIRMADA" ? "bg-exito" : "bg-primary")}
-                  style={{ width: `${Math.min(100, (compra.total / Math.max(1, compra.minimo)) * 100)}%` }}
-                />
-              </div>
-              <p className="text-xs text-muted-foreground">
-                {avance}
-                {compra.negocios > 0 && (
-                  <>
-                    {" "}
-                    · <Users className="inline size-3.5" /> {compra.negocios} {compra.negocios === 1 ? "bodega" : "bodegas"}
-                  </>
+            {clave === "NO_SE_CONCRETO" ? (
+              <span className="flex items-center gap-1.5 text-sm font-semibold text-muted-foreground">
+                <CalendarClock className="size-4" /> {fraseFecha(compra)}
+              </span>
+            ) : (
+              <span
+                className={cn(
+                  "inline-flex flex-wrap items-center gap-1.5 rounded-lg px-2.5 py-1 text-sm font-bold",
+                  llega === false ? "bg-destructive/10 text-destructive" : "bg-exito-suave text-exito",
                 )}
-              </p>
-            </div>
+              >
+                <Truck className="size-4" />
+                {compra.entregaEstado === "ENTREGADA" ? "Entregada" : `Llega ${rangoCorto(compra.entregaDesde, compra.entregaHasta)}`}
+                {llega !== null && compra.entregaEstado !== "ENTREGADA" && <span className="font-semibold">· {llega ? "a tiempo" : "tarde para ti"}</span>}
+              </span>
+            )}
             <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 border-t pt-2">
               <span>
                 <span className="text-xl font-extrabold">{soles(clave === "NO_SE_CONCRETO" ? resumen.precioActual : sim ? sim.precioConmigo : precio)}</span>
                 <span className="text-sm text-muted-foreground"> por {singular(u)}</span>
               </span>
-              {clave !== "NO_SE_CONCRETO" && sim && (
+              {clave !== "NO_SE_CONCRETO" && (sim || mia) && (
                 <span className="text-sm">
-                  Con tus {sim.cantidad} {u}: <TextoAhorro monto={sim.ahorro.monto} si />
-                  {sim.ahorro.monto === 0 && resumen.precioSiguiente !== null && (
-                    <span className="text-muted-foreground"> · baja a {soles(resumen.precioSiguiente)} si se suman más bodegas</span>
-                  )}
-                </span>
-              )}
-              {clave !== "NO_SE_CONCRETO" && mia && (
-                <span className="text-sm">
-                  <TextoAhorro monto={mia.ahorro.monto} />
+                  {mia ? <TextoAhorro monto={mia.ahorro.monto} /> : <TextoAhorro monto={sim!.ahorro.monto} si />}
                 </span>
               )}
             </div>
