@@ -7,6 +7,7 @@ import { Label } from "@/components/ui/label";
 import { Alert } from "@/components/ui/alert";
 import { Girando } from "@/components/comun";
 import { Marco } from "@/pages/Acceso";
+import { MODO_DEMO } from "@/lib/modo";
 import { useAuth } from "@/lib/auth";
 
 export default function IngresarProveedor() {
@@ -60,16 +61,18 @@ export default function IngresarProveedor() {
         <Button type="submit" size="lg" className="w-full" disabled={enviando || !email || !password}>
           {enviando ? <Girando /> : <ArrowRight />} Ingresar
         </Button>
-        <Button
-          type="button"
-          variant="outline"
-          size="lg"
-          className="h-auto min-h-12 w-full whitespace-normal py-2"
-          disabled={enviando}
-          onClick={() => enviar(undefined, true)}
-        >
-          <Sparkles /> Entrar con datos de prueba (Distribuidora Andina)
-        </Button>
+        {MODO_DEMO && (
+          <Button
+            type="button"
+            variant="outline"
+            size="lg"
+            className="h-auto min-h-12 w-full whitespace-normal py-2"
+            disabled={enviando}
+            onClick={() => enviar(undefined, true)}
+          >
+            <Sparkles /> Entrar con datos de prueba (Distribuidora Andina)
+          </Button>
+        )}
       </form>
     </Marco>
   );

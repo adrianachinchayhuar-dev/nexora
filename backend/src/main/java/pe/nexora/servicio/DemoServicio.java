@@ -16,7 +16,6 @@ import pe.nexora.dominio.Producto;
 import pe.nexora.dominio.Proveedor;
 import pe.nexora.dominio.TramoPrecio;
 import pe.nexora.dominio.Usuario;
-import pe.nexora.dominio.Zona;
 import pe.nexora.reglas.ReglasCompra;
 import pe.nexora.reglas.ReglasCompra.Estado;
 import pe.nexora.repositorio.AvisoRepositorio;
@@ -142,7 +141,7 @@ public class DemoServicio {
         negocios.deleteAllInBatch();
         sesiones.deleteAllInBatch();
         usuarios.deleteAllInBatch();
-        zonas.deleteAllInBatch();
+        // Las zonas no se borran: son datos de referencia (migración V5), no de prueba.
         cargar();
     }
 
@@ -150,11 +149,6 @@ public class DemoServicio {
         LocalDate hoy = reloj.hoy();
         LocalDateTime ahora = reloj.ahora();
 
-        zonas.saveAll(List.of(
-                new Zona("sa-centro", "Santa Anita", "Santa Anita · Centro"),
-                new Zona("sa-norte", "Santa Anita", "Santa Anita · Norte"),
-                new Zona("ves-1", "Villa El Salvador", "Villa El Salvador · Sector 1"),
-                new Zona("ves-2", "Villa El Salvador", "Villa El Salvador · Sectores 2 y 3")));
         categorias.saveAll(List.of(
                 new Categoria("abarrotes", "Abarrotes"),
                 new Categoria("limpieza", "Limpieza"),
@@ -163,7 +157,7 @@ public class DemoServicio {
         Proveedor andina = proveedor("Distribuidora Andina (demo)", "20601234561", "APROBADO", 18, 19);
         Proveedor limaSur = proveedor("Mayorista Lima Sur (demo)", "20509876543", "APROBADO", 27, 30);
         Proveedor norte = proveedor("Comercial Norte (demo, en revisión)", "20456789012", "EN_REVISION", 0, 0);
-        String todas = "sa-centro,sa-norte,ves-1,ves-2";
+        String todas = "sa-a,sa-b,sa-c,sa-d,sa-e,sa-f";
 
         cuentaProveedor(andina, ahora.minusDays(60));
 
@@ -198,18 +192,18 @@ public class DemoServicio {
         ana.estado = "ACTIVO";
         ana.creadoEn = ahora.minusDays(20);
         usuarios.save(ana);
-        Negocio rosita = negocio(ana.id, "Bodega Rosita", "Ana Quispe", "987654321", "sa-centro", "Jr. Las Begonias 245 (demo)");
+        Negocio rosita = negocio(ana.id, "Bodega Rosita", "Ana Quispe", "987654321", "sa-b", "Jr. Las Perdices 245 (demo)");
 
         // Otras bodegas de la zona: simuladas, sin cuenta. Nunca se muestran sus nombres.
-        Negocio lucho = negocio(null, "Bodega Don Lucho", "Luis (demo)", "900000001", "sa-centro", "Demo");
-        Negocio pilar = negocio(null, "Minimarket Pilar", "Pilar (demo)", "900000002", "sa-centro", "Demo");
-        Negocio sanMartin = negocio(null, "Bodega San Martín", "Martín (demo)", "900000003", "sa-centro", "Demo");
-        Negocio esquina = negocio(null, "Bodega La Esquina", "Rosa (demo)", "900000004", "sa-centro", "Demo");
-        Negocio donaRosa = negocio(null, "Tienda Doña Rosa", "Rosa (demo)", "900000005", "sa-centro", "Demo");
-        Negocio ahorroN = negocio(null, "Bodega El Ahorro", "Carlos (demo)", "900000006", "sa-centro", "Demo");
+        Negocio lucho = negocio(null, "Bodega Don Lucho", "Luis (demo)", "900000001", "sa-b", "Demo");
+        Negocio pilar = negocio(null, "Minimarket Pilar", "Pilar (demo)", "900000002", "sa-b", "Demo");
+        Negocio sanMartin = negocio(null, "Bodega San Martín", "Martín (demo)", "900000003", "sa-b", "Demo");
+        Negocio esquina = negocio(null, "Bodega La Esquina", "Rosa (demo)", "900000004", "sa-b", "Demo");
+        Negocio donaRosa = negocio(null, "Tienda Doña Rosa", "Rosa (demo)", "900000005", "sa-b", "Demo");
+        Negocio ahorroN = negocio(null, "Bodega El Ahorro", "Carlos (demo)", "900000006", "sa-b", "Demo");
 
         // 1. Aceite: reuniendo negocios (38 de 50).
-        CompraConjunta cAceite = compra(aceite, "sa-centro", Estado.BUSCANDO_PARTICIPANTES, hoy.plusDays(3),
+        CompraConjunta cAceite = compra(aceite, "sa-b", Estado.BUSCANDO_PARTICIPANTES, hoy.plusDays(3),
                 hoy.plusDays(4), hoy.plusDays(5), null, null, null, ahora.minusDays(3));
         participar(cAceite, lucho, 14, "7.80", null);
         participar(cAceite, pilar, 12, "7.80", null);
@@ -218,7 +212,7 @@ public class DemoServicio {
         aviso(cAceite, "La entrega sería en la mañana, uno o dos días después del cierre.", ahora.minusHours(5));
 
         // 2. Detergente: ya alcanzó el mínimo; espera la confirmación del proveedor.
-        CompraConjunta cDetergente = compra(detergente, "sa-centro", Estado.EN_COTIZACION, hoy.plusDays(5),
+        CompraConjunta cDetergente = compra(detergente, "sa-b", Estado.EN_COTIZACION, hoy.plusDays(5),
                 hoy.plusDays(6), hoy.plusDays(8), null, new BigDecimal("0.00"), null, ahora.minusDays(1));
         participar(cDetergente, esquina, 20, "11.40", null);
         participar(cDetergente, donaRosa, 20, "11.40", null);
@@ -226,7 +220,7 @@ public class DemoServicio {
         aviso(cDetergente, "Ya se llegó al mínimo. Estamos revisando el precio final con el volumen reunido.", ahora.minusDays(1));
 
         // 3. Vasos: confirmada, con Bodega Rosita dentro. Sirve para mostrar el seguimiento de la entrega.
-        CompraConjunta cVasos = compra(vasos, "sa-centro", Estado.CONFIRMADA, hoy.minusDays(1),
+        CompraConjunta cVasos = compra(vasos, "sa-b", Estado.CONFIRMADA, hoy.minusDays(1),
                 hoy.plusDays(1), hoy.plusDays(1), new BigDecimal("7.48"), new BigDecimal("3.00"),
                 "Si llega tarde, 5 % de descuento en el pedido", ahora.minusDays(1));
         cVasos.entregaEstado = CompraConjunta.EntregaEstado.EN_PREPARACION;
@@ -240,7 +234,7 @@ public class DemoServicio {
         aviso(cVasos, "Precio confirmado: S/ 7.48 por paquete. Tenemos stock para el lote completo.", ahora.minusDays(1));
 
         // 4. Arroz: no se concretó (cerró sin llegar al mínimo).
-        CompraConjunta cArroz = compra(arroz, "sa-centro", Estado.VENCIDA, hoy.minusDays(2),
+        CompraConjunta cArroz = compra(arroz, "sa-b", Estado.VENCIDA, hoy.minusDays(2),
                 hoy.minusDays(1), hoy.plusDays(1), null, null, null, ahora.minusDays(2));
         participar(cArroz, lucho, 25, "4.20", null);
         participar(cArroz, sanMartin, 20, "4.20", null);

@@ -23,6 +23,7 @@ import CompraProveedor from "@/pages/proveedor/CompraDetalle";
 import IncidenciasProveedor from "@/pages/proveedor/Incidencias";
 import DatosPrueba from "@/pages/proveedor/DatosPrueba";
 import MensajesProveedor from "@/pages/proveedor/Mensajes";
+import { MODO_DEMO } from "@/lib/modo";
 import { Girando } from "@/components/comun";
 
 /** Cada área (bodeguero o proveedor) tiene su propia sesión y su color. */
@@ -78,7 +79,7 @@ const router = createBrowserRouter([
               { path: "compras/:id", element: <CompraProveedor /> },
               { path: "incidencias", element: <IncidenciasProveedor /> },
               { path: "mensajes", element: <MensajesProveedor /> },
-              { path: "datos-de-prueba", element: <DatosPrueba /> },
+              ...(MODO_DEMO ? [{ path: "datos-de-prueba", element: <DatosPrueba /> }] : []),
               { path: "*", element: <Navigate to="/proveedor" replace /> },
             ],
           },

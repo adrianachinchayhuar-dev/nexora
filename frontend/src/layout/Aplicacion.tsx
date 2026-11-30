@@ -18,6 +18,7 @@ import { haceTiempo } from "@/lib/formato";
 import type { Bandeja, Compra, Notificaciones } from "@/lib/tipos";
 import { GuiaNexora } from "@/components/guia";
 import { AsistenteNexi } from "@/components/asistente";
+import { MODO_DEMO } from "@/lib/modo";
 import { cn } from "@/lib/utils";
 
 type Cuenta = "compras" | "seguimiento" | "mensajes";
@@ -302,7 +303,7 @@ export default function Aplicacion() {
           <img src="/img/logo.png" alt="NEXORA" className="h-8 w-auto" />
         </Link>
         <div className="flex-1" />
-        {cuenta?.email === "ana@nexora.pe" && (
+        {MODO_DEMO && cuenta?.email === "ana@nexora.pe" && (
           <span
             className="hidden items-center gap-1.5 rounded-full border border-dashed border-naranja/60 px-3 py-1 text-xs font-semibold text-muted-foreground md:inline-flex"
             title="Cuenta con datos de prueba para la sustentación"

@@ -11,6 +11,7 @@ import { Girando } from "@/components/comun";
 import { useAuth } from "@/lib/auth";
 import { get, post } from "@/lib/api";
 import type { Zona } from "@/lib/tipos";
+import { MODO_DEMO } from "@/lib/modo";
 import { cn } from "@/lib/utils";
 
 const PUNTOS_COMPRADOR = ["Agrupa tus pedidos con los de negocios cercanos", "Ve el ahorro estimado antes de decidir", "Participas solo si te conviene"];
@@ -171,16 +172,18 @@ export function Ingresar() {
         <Button type="submit" size="lg" className="w-full" disabled={enviando || !email || !password}>
           {enviando ? <Girando /> : <ArrowRight />} Iniciar sesión
         </Button>
-        <Button
-          type="button"
-          variant="outline"
-          size="lg"
-          className="h-auto min-h-12 w-full whitespace-normal py-2"
-          disabled={enviando}
-          onClick={() => enviar(undefined, true)}
-        >
-          <Sparkles /> Entrar con datos de prueba (Bodega Rosita)
-        </Button>
+        {MODO_DEMO && (
+          <Button
+            type="button"
+            variant="outline"
+            size="lg"
+            className="h-auto min-h-12 w-full whitespace-normal py-2"
+            disabled={enviando}
+            onClick={() => enviar(undefined, true)}
+          >
+            <Sparkles /> Entrar con datos de prueba (Bodega Rosita)
+          </Button>
+        )}
         <p className="text-center text-sm text-muted-foreground">
           ¿Aún no tienes cuenta?{" "}
           <Link to="/registro" className="font-semibold text-primary hover:underline">

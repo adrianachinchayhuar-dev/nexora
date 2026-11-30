@@ -8,14 +8,17 @@ import org.springframework.boot.ApplicationRunner;
 import org.springframework.stereotype.Component;
 import pe.nexora.servicio.DemoServicio;
 
-/** Al arrancar con la base vacía, carga los datos de demostración. */
+/**
+ * Modo demostración (NEXORA_DEMO, por defecto true en desarrollo): al arrancar con la base vacía carga los datos de prueba.
+ * En producción se usa NEXORA_DEMO=false: no se cargan datos de prueba y sus herramientas quedan desactivadas.
+ */
 @Component
 public class CargaDemo implements ApplicationRunner {
     private static final Logger LOG = LoggerFactory.getLogger(CargaDemo.class);
     private final DemoServicio demo;
     private final boolean activa;
 
-    public CargaDemo(DemoServicio demo, @Value("${nexora.demo.cargar-al-iniciar:true}") boolean activa) {
+    public CargaDemo(DemoServicio demo, @Value("${nexora.demo.habilitado:true}") boolean activa) {
         this.demo = demo;
         this.activa = activa;
     }

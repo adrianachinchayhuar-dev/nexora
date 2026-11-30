@@ -16,6 +16,7 @@ import { usePanel } from "@/layout/AplicacionProveedor";
 import { post } from "@/lib/api";
 import { fechaConDia, haceTiempo, hoyLima, rangoCorto, soles } from "@/lib/formato";
 import type { CompraProveedor, EntregaEstado } from "@/lib/tipos";
+import { MODO_DEMO } from "@/lib/modo";
 import { cn } from "@/lib/utils";
 
 const PASOS_ENTREGA: EntregaEstado[] = ["EN_PREPARACION", "EN_CAMINO", "ENTREGADA"];
@@ -79,7 +80,14 @@ function Confirmar({ compra, recargar }: { compra: CompraProveedor; recargar: ()
           </div>
           <div className="space-y-2">
             <Label htmlFor="transporte">Costo de entrega por negocio (S/)</Label>
-            <Input id="transporte" type="number" min="0" step="0.10" value={f.costoTransporte} onChange={(e) => setF({ ...f, costoTransporte: e.target.value })} />
+            <Input
+              id="transporte"
+              type="number"
+              min="0"
+              step="0.10"
+              value={f.costoTransporte}
+              onChange={(e) => setF({ ...f, costoTransporte: e.target.value })}
+            />
           </div>
           <div className="space-y-2">
             <Label htmlFor="desde">Entrega desde</Label>
@@ -87,7 +95,13 @@ function Confirmar({ compra, recargar }: { compra: CompraProveedor; recargar: ()
           </div>
           <div className="space-y-2">
             <Label htmlFor="hasta">Entrega hasta</Label>
-            <Input id="hasta" type="date" min={f.entregaDesde || hoyLima()} value={f.entregaHasta} onChange={(e) => setF({ ...f, entregaHasta: e.target.value })} />
+            <Input
+              id="hasta"
+              type="date"
+              min={f.entregaDesde || hoyLima()}
+              value={f.entregaHasta}
+              onChange={(e) => setF({ ...f, entregaHasta: e.target.value })}
+            />
           </div>
           <div className="space-y-2 sm:col-span-2">
             <Label htmlFor="compensacion">Compromiso si la entrega se retrasa</Label>
@@ -131,7 +145,13 @@ function Entrega({ compra, recargar }: { compra: CompraProveedor; recargar: () =
       <CardContent className="space-y-4">
         <ol className="grid grid-cols-3 gap-2">
           {PASOS_ENTREGA.map((p, i) => (
-            <li key={p} className={cn("rounded-xl border p-3 text-center text-sm font-semibold", i <= indice && actual !== "RETRASADA" ? "border-primary bg-secondary text-primary" : "text-muted-foreground")}>
+            <li
+              key={p}
+              className={cn(
+                "rounded-xl border p-3 text-center text-sm font-semibold",
+                i <= indice && actual !== "RETRASADA" ? "border-primary bg-secondary text-primary" : "text-muted-foreground",
+              )}
+            >
               {i < indice || actual === "ENTREGADA" ? <CheckCircle2 className="mx-auto mb-1 size-4" /> : <PackageCheck className="mx-auto mb-1 size-4" />}
               {TEXTO_ENTREGA[p]}
             </li>
@@ -191,7 +211,13 @@ function Avisos({ compra, recargar }: { compra: CompraProveedor; recargar: () =>
               if (await ejecutar("aviso", `/proveedor/compras/${compra.id}/aviso`, { texto })) setTexto("");
             }}
           >
-            <Textarea value={texto} maxLength={300} onChange={(e) => setTexto(e.target.value)} placeholder="Ej: Tenemos stock para el lote completo; la entrega sería en la mañana." aria-label="Nuevo aviso" />
+            <Textarea
+              value={texto}
+              maxLength={300}
+              onChange={(e) => setTexto(e.target.value)}
+              placeholder="Ej: Tenemos stock para el lote completo; la entrega sería en la mañana."
+              aria-label="Nuevo aviso"
+            />
             <Button type="submit" size="sm" disabled={!!enviando || !texto.trim()}>
               {enviando ? <Girando /> : <Megaphone />} Publicar aviso
             </Button>
@@ -217,7 +243,7 @@ function Avisos({ compra, recargar }: { compra: CompraProveedor; recargar: () =>
 function Prueba({ compra, recargar }: { compra: CompraProveedor; recargar: () => Promise<void> }) {
   const { enviando, ejecutar } = useAccion(recargar);
   const [cantidad, setCantidad] = useState("12");
-  if (!["REUNIENDO", "ESPERANDO_PROVEEDOR"].includes(compra.estadoVisible.clave)) return null;
+  if (!MODO_DEMO || !["REUNIENDO", "ESPERANDO_PROVEEDOR"].includes(compra.estadoVisible.clave)) return null;
   return (
     <Card className="border-dashed bg-naranja-suave/30">
       <CardHeader>
@@ -235,7 +261,12 @@ function Prueba({ compra, recargar }: { compra: CompraProveedor; recargar: () =>
               </Label>
               <Input id="cant-prueba" type="number" min="1" value={cantidad} onChange={(e) => setCantidad(e.target.value)} className="h-9 w-24" />
             </div>
-            <Button size="sm" variant="outline" disabled={!!enviando || !(Number(cantidad) > 0)} onClick={() => ejecutar("sumar", `/proveedor/prueba/compras/${compra.id}/sumar-bodega`, { cantidad: Number(cantidad) })}>
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={!!enviando || !(Number(cantidad) > 0)}
+              onClick={() => ejecutar("sumar", `/proveedor/prueba/compras/${compra.id}/sumar-bodega`, { cantidad: Number(cantidad) })}
+            >
               <Users /> Se une una bodega de prueba
             </Button>
           </>
@@ -273,7 +304,10 @@ export default function CompraProveedor() {
     );
 
   const confirmada = compra.estadoVisible.clave === "CONFIRMADA";
-  const indiceTramo = Math.max(0, compra.tramos.findIndex((t) => compra.total >= t.desde && (t.hasta === null || compra.total <= t.hasta)));
+  const indiceTramo = Math.max(
+    0,
+    compra.tramos.findIndex((t) => compra.total >= t.desde && (t.hasta === null || compra.total <= t.hasta)),
+  );
 
   return (
     <div className="space-y-6">
@@ -326,7 +360,12 @@ export default function CompraProveedor() {
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
-              <Progress value={compra.total} max={compra.minimo} label="Avance hacia el mínimo" barClassName={compra.total >= compra.minimo ? "bg-exito" : undefined} />
+              <Progress
+                value={compra.total}
+                max={compra.minimo}
+                label="Avance hacia el mínimo"
+                barClassName={compra.total >= compra.minimo ? "bg-exito" : undefined}
+              />
               <TramosPrecio tramos={compra.tramos} indice={indiceTramo} unidad={compra.unidad} total={compra.total} />
             </CardContent>
           </Card>
@@ -374,7 +413,9 @@ export default function CompraProveedor() {
         <div className="min-w-0 space-y-6">
           <Card className="p-4">
             <p className="font-bold">Preguntas y mensajes</p>
-            <p className="mb-3 text-sm text-muted-foreground">Las preguntas son anónimas y tu respuesta la ven todas las bodegas; el chat es privado con cada negocio.</p>
+            <p className="mb-3 text-sm text-muted-foreground">
+              Las preguntas son anónimas y tu respuesta la ven todas las bodegas; el chat es privado con cada negocio.
+            </p>
             <div className="grid gap-2">
               <Button asChild variant="outline">
                 <Link to="/proveedor/mensajes?ver=preguntas">Responder preguntas</Link>

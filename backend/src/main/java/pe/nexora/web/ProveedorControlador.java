@@ -9,6 +9,8 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import pe.nexora.config.UsuarioActual;
 import pe.nexora.servicio.DemoServicio;
+import pe.nexora.config.ApiException;
+import org.springframework.beans.factory.annotation.Value;
 import pe.nexora.servicio.MensajeriaServicio;
 import pe.nexora.servicio.ProveedorServicio;
 
@@ -20,13 +22,22 @@ public class ProveedorControlador {
     private final DemoServicio demo;
     private final MensajeriaServicio mensajeria;
     private final UsuarioActual actual;
+    private final boolean modoDemo;
 
     public ProveedorControlador(ProveedorServicio proveedor, DemoServicio demo, MensajeriaServicio mensajeria,
-                                UsuarioActual actual) {
+                                UsuarioActual actual, @Value("${nexora.demo.habilitado:true}") boolean modoDemo) {
         this.proveedor = proveedor;
         this.demo = demo;
         this.mensajeria = mensajeria;
         this.actual = actual;
+        this.modoDemo = modoDemo;
+    }
+
+    /** Las herramientas de datos de prueba solo existen con NEXORA_DEMO=true (nunca en producción). */
+    private void soloDemo() {
+        if (!modoDemo) {
+            throw ApiException.noEncontrado("Esta función solo está disponible en el modo demostración.");
+        }
     }
 
     // ---------- Mensajes y preguntas ----------
@@ -87,12 +98,14 @@ public class ProveedorControlador {
     @PostMapping("/prueba/restablecer")
     public Dto.MensajeVista restablecer() {
         actual.proveedor();
+        soloDemo();
         demo.restablecer();
         return new Dto.MensajeVista("Datos de prueba restablecidos. Vuelve a ingresar en ambas ventanas.");
     }
 
     @PostMapping("/prueba/compras/{id}/sumar-bodega")
     public Dto.MensajeVista sumarBodega(@PathVariable Long id, @Valid @RequestBody Dto.SumarBodegaRequest req) {
+        soloDemo();
         proveedor.propia(actual.proveedor(), id);
         demo.sumarBodega(id, req.cantidad());
         return new Dto.MensajeVista("Se sumó una bodega de prueba.");
@@ -100,6 +113,7 @@ public class ProveedorControlador {
 
     @PostMapping("/prueba/compras/{id}/cerrar")
     public Dto.MensajeVista cerrar(@PathVariable Long id) {
+        soloDemo();
         proveedor.propia(actual.proveedor(), id);
         demo.vencer(id);
         return new Dto.MensajeVista("La compra cerró sin confirmarse.");

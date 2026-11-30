@@ -15,6 +15,7 @@ import {
 import { useAuth } from "@/lib/auth";
 import { useApi } from "@/lib/useApi";
 import type { PanelProveedor } from "@/lib/tipos";
+import { MODO_DEMO } from "@/lib/modo";
 import { cn } from "@/lib/utils";
 
 export interface ContextoPanel {
@@ -137,20 +138,22 @@ export default function AplicacionProveedor() {
               )}
             </NavLink>
           ))}
-          <NavLink
-            to="/proveedor/datos-de-prueba"
-            title={compacta ? "Datos de prueba" : undefined}
-            aria-label={compacta ? "Datos de prueba" : undefined}
-            className={({ isActive }) =>
-              cn(
-                "mt-4 flex items-center gap-3 rounded-2xl border border-dashed px-4 py-3 text-sm font-semibold",
-                compacta && "justify-center px-2",
-                isActive ? "border-naranja bg-naranja-suave text-naranja-tinta" : "border-border text-muted-foreground hover:bg-secondary",
-              )
-            }
-          >
-            <FlaskConical className="size-5" /> {!compacta && "Datos de prueba"}
-          </NavLink>
+          {MODO_DEMO && (
+            <NavLink
+              to="/proveedor/datos-de-prueba"
+              title={compacta ? "Datos de prueba" : undefined}
+              aria-label={compacta ? "Datos de prueba" : undefined}
+              className={({ isActive }) =>
+                cn(
+                  "mt-4 flex items-center gap-3 rounded-2xl border border-dashed px-4 py-3 text-sm font-semibold",
+                  compacta && "justify-center px-2",
+                  isActive ? "border-naranja bg-naranja-suave text-naranja-tinta" : "border-border text-muted-foreground hover:bg-secondary",
+                )
+              }
+            >
+              <FlaskConical className="size-5" /> {!compacta && "Datos de prueba"}
+            </NavLink>
+          )}
         </nav>
         <div className={cn("m-3 rounded-2xl bg-secondary p-3", compacta && "hidden")}>
           <img src="/img/proveedor/sidebar.webp" alt="" className="mx-auto h-28 w-auto" />
@@ -175,9 +178,11 @@ export default function AplicacionProveedor() {
         </Link>
         <span className="hidden text-sm font-bold text-primary sm:inline lg:hidden">Proveedores</span>
         <div className="flex-1" />
-        <span className="hidden items-center gap-1.5 rounded-full border border-dashed border-naranja/60 px-3 py-1 text-xs font-semibold text-muted-foreground md:inline-flex">
-          <span className="size-1.5 rounded-full bg-naranja" /> Datos de prueba
-        </span>
+        {MODO_DEMO && (
+          <span className="hidden items-center gap-1.5 rounded-full border border-dashed border-naranja/60 px-3 py-1 text-xs font-semibold text-muted-foreground md:inline-flex">
+            <span className="size-1.5 rounded-full bg-naranja" /> Datos de prueba
+          </span>
+        )}
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <button className="flex items-center gap-2 rounded-full border bg-card p-1 pr-3 hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
@@ -200,9 +205,11 @@ export default function AplicacionProveedor() {
             >
               <Type /> Letra grande: {letraGrande ? "sí" : "no"}
             </DropdownMenuItem>
-            <DropdownMenuItem onSelect={() => navegar("/proveedor/datos-de-prueba")}>
-              <FlaskConical /> Datos de prueba
-            </DropdownMenuItem>
+            {MODO_DEMO && (
+              <DropdownMenuItem onSelect={() => navegar("/proveedor/datos-de-prueba")}>
+                <FlaskConical /> Datos de prueba
+              </DropdownMenuItem>
+            )}
             <DropdownMenuItem onSelect={cerrar} className="text-destructive focus:text-destructive">
               <LogOut /> Cerrar sesión
             </DropdownMenuItem>
@@ -214,20 +221,26 @@ export default function AplicacionProveedor() {
         <Outlet context={{ panel, error, recargar } satisfies ContextoPanel} />
       </main>
 
-      <nav className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t bg-card pb-[env(safe-area-inset-bottom)] lg:hidden" aria-label="Principal">
-        {[...NAV, { a: "/proveedor/datos-de-prueba", corto: "Prueba", icono: FlaskConical, fin: false }].map(({ a, corto, icono: Icono, fin }) => (
-          <NavLink
-            key={a}
-            to={a}
-            end={fin}
-            className={({ isActive }) =>
-              cn("flex flex-col items-center gap-0.5 py-2 text-[11px] font-semibold", isActive ? "text-primary" : "text-muted-foreground")
-            }
-          >
-            <Icono className="size-5" />
-            <span>{corto}</span>
-          </NavLink>
-        ))}
+      <nav
+        className="fixed inset-x-0 bottom-0 z-30 grid border-t bg-card pb-[env(safe-area-inset-bottom)] lg:hidden"
+        style={{ gridTemplateColumns: `repeat(${NAV.length + (MODO_DEMO ? 1 : 0)}, minmax(0, 1fr))` }}
+        aria-label="Principal"
+      >
+        {[...NAV, ...(MODO_DEMO ? [{ a: "/proveedor/datos-de-prueba", corto: "Prueba", icono: FlaskConical, fin: false }] : [])].map(
+          ({ a, corto, icono: Icono, fin }) => (
+            <NavLink
+              key={a}
+              to={a}
+              end={fin}
+              className={({ isActive }) =>
+                cn("flex flex-col items-center gap-0.5 py-2 text-[11px] font-semibold", isActive ? "text-primary" : "text-muted-foreground")
+              }
+            >
+              <Icono className="size-5" />
+              <span>{corto}</span>
+            </NavLink>
+          ),
+        )}
       </nav>
     </div>
   );

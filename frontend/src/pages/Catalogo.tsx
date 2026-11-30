@@ -1,14 +1,13 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { Check, ClipboardList, PackageSearch, Plus, Search, ShoppingBasket, Star, X } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
+import { Check, ClipboardList, PackageSearch, Plus, Search, Users, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { CargandoLista, Encabezado, ErrorCarga, Vacio } from "@/components/comun";
 import { ImagenProducto } from "@/components/compra";
 import { useApi } from "@/lib/useApi";
-import { fechaCorta, soles } from "@/lib/formato";
+import { soles } from "@/lib/formato";
 import type { Categoria, Producto } from "@/lib/tipos";
 import { cn } from "@/lib/utils";
 
@@ -47,12 +46,7 @@ export default function Catalogo() {
 
   return (
     <div>
-      <Encabezado
-        titulo="Catálogo"
-        etiqueta="Productos"
-        imagen="/img/cabeceras/catalogo.webp"
-        descripcion="Encuentra lo que necesita tu negocio. El precio baja por tramos cuando varias bodegas compran juntas."
-      />
+      <Encabezado titulo="Catálogo" etiqueta="Productos" imagen="/img/cabeceras/catalogo.webp" descripcion="Elige lo que necesitas y agrégalo a tu lista." />
       <form
         className="mb-4 flex gap-2"
         onSubmit={(e) => {
@@ -90,104 +84,75 @@ export default function Catalogo() {
         ))}
       </div>
 
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_280px]">
+      <p className="mb-5 flex items-center gap-2 rounded-2xl bg-exito-suave px-4 py-2.5 text-sm text-exito">
+        <Users className="size-4 shrink-0" />
+        <span>
+          <b>Precio en grupo:</b> mientras más bodegas de tu zona compran el mismo producto, menos paga cada una.
+        </span>
+      </p>
+
+      <div className={cn("grid grid-cols-1 gap-5", miLista.length > 0 && "lg:grid-cols-[minmax(0,1fr)_280px]")}>
         <div className="min-w-0">
           {error && <ErrorCarga mensaje={error} reintentar={recargar} />}
           {cargando && !datos && <CargandoLista />}
           {datos && datos.length === 0 && <Vacio icono={<PackageSearch />} titulo="No encontramos productos" texto="Prueba con otra palabra o categoría." />}
-          <div className="grid gap-4 sm:grid-cols-2 2xl:grid-cols-3">
-            {datos?.map((p) => (
-              <Card key={p.id} className="flex flex-col p-4">
-                <div className="flex gap-3">
-                  <ImagenProducto nombre={p.nombre} imagen={p.imagen} className="size-20" />
-                  <div className="min-w-0">
-                    <Badge variant="muted">{p.categoria}</Badge>
-                    <h3 className="mt-1 font-bold leading-tight">{p.nombre}</h3>
-                    <p className="text-sm text-muted-foreground">
-                      {p.marca} · {p.presentacion}
-                    </p>
-                    <p className="text-xs text-muted-foreground">Viene en {p.unidadVenta}</p>
+          <div className={cn("grid grid-cols-2 gap-4 md:grid-cols-3", miLista.length > 0 ? "2xl:grid-cols-4" : "xl:grid-cols-4")}>
+            {datos?.map((p) => {
+              const orden = [...p.tramos].sort((x, y) => x.desde - y.desde);
+              const sola = orden[0].precio;
+              const grupo = orden[orden.length - 1].precio;
+              const descuento = Math.round((1 - grupo / sola) * 100);
+              const u = p.unidad.replace(/s$/, "");
+              return (
+                <Card key={p.id} className="flex flex-col overflow-hidden">
+                  <div className="relative">
+                    <ImagenProducto nombre={p.nombre} imagen={p.imagen} className="aspect-square w-full rounded-none bg-secondary/60 p-3" />
+                    {p.compraAbierta && (
+                      <span className="absolute left-2 top-2 rounded-full bg-exito px-2.5 py-1 text-[11px] font-bold text-white shadow-sm">Compra abierta</span>
+                    )}
+                    {descuento > 0 && (
+                      <span className="absolute right-2 top-2 rounded-full bg-naranja px-2.5 py-1 text-[11px] font-bold text-white shadow-sm">
+                        −{descuento} %
+                      </span>
+                    )}
                   </div>
-                </div>
-                <div className="mt-3 flex items-center gap-1.5 text-xs text-muted-foreground">
-                  <span className="font-semibold text-foreground">{p.proveedor.razonSocial}</span>
-                  {p.proveedor.puntualidad !== null && (
-                    <span className="inline-flex items-center gap-0.5">
-                      · <Star className="size-3.5 fill-naranja text-naranja" /> {p.proveedor.puntualidad}% a tiempo
-                    </span>
-                  )}
-                </div>
-                {(() => {
-                  const orden = [...p.tramos].sort((x, y) => x.desde - y.desde);
-                  const solo = orden[0];
-                  const u = p.unidad.replace(/s$/, "");
-                  return (
-                    <div className="mt-3 rounded-xl bg-muted/70 p-3">
-                      <p className="text-xs font-bold text-primary">Precio por {u}: mientras más compra el grupo, menos pagas</p>
-                      <div className="mt-2 grid gap-1.5" style={{ gridTemplateColumns: `repeat(${orden.length}, minmax(0,1fr))` }}>
-                        {orden.map((t, i) => {
-                          const mejorTramo = i === orden.length - 1 && orden.length > 1;
-                          const descuento = Math.round((1 - t.precio / solo.precio) * 100);
-                          return (
-                            <div
-                              key={t.desde}
-                              className={cn(
-                                "flex flex-col items-center rounded-lg px-1 py-2 text-center",
-                                i === 0 ? "bg-card" : mejorTramo ? "bg-exito-suave text-exito" : "bg-secondary",
-                              )}
-                            >
-                              <span className="text-[11px] font-semibold leading-tight text-muted-foreground">
-                                {i === 0 ? "Si compras sola" : `Grupo de ${t.desde}+`}
-                              </span>
-                              <span className={cn("whitespace-nowrap text-base font-extrabold", mejorTramo ? "text-exito" : i > 0 && "text-primary")}>
-                                {soles(t.precio)}
-                              </span>
-                              <span className="text-[11px] font-semibold">{i === 0 ? "precio normal" : `−${descuento} %`}</span>
-                            </div>
-                          );
-                        })}
-                      </div>
-                      <p className="mt-2 text-xs text-muted-foreground">
-                        Las cantidades son del grupo, no solo tuyas: la compra sale desde {p.minimo} {p.unidad} entre todas las bodegas.
+                  <div className="flex flex-1 flex-col gap-2 p-3 sm:p-4">
+                    <div>
+                      <h3 className="font-bold leading-tight">{p.nombre}</h3>
+                      <p className="text-xs text-muted-foreground">
+                        {p.marca} · {p.presentacion}
                       </p>
                     </div>
-                  );
-                })()}
-                <div className="mt-auto pt-4">
-                  {p.compraAbierta ? (
-                    <div className="space-y-2">
-                      <div className="rounded-xl bg-exito-suave px-3 py-2 text-sm text-exito">
-                        <ShoppingBasket className="mr-1 inline size-4" />
-                        <span className="font-semibold">Hay una compra en grupo abierta</span>
-                        <span className="block text-xs">
-                          {p.compraAbierta.total >= p.compraAbierta.minimo
-                            ? "Ya alcanzó el mínimo"
-                            : `Faltan ${p.compraAbierta.minimo - p.compraAbierta.total} ${p.unidad}`}{" "}
-                          · puedes unirte hasta el {fechaCorta(p.compraAbierta.fechaCierre)}
+                    <div className="mt-auto">
+                      <p className="text-xs font-semibold text-exito">En grupo, desde</p>
+                      <p className="flex flex-wrap items-baseline gap-x-2">
+                        <span className="text-2xl font-extrabold text-exito">{soles(grupo)}</span>
+                        <span className="text-xs text-muted-foreground">
+                          sola <s>{soles(sola)}</s> por {u}
                         </span>
-                      </div>
-                      <Button asChild className="w-full">
+                      </p>
+                    </div>
+                    {p.compraAbierta ? (
+                      <Button asChild size="sm" className="w-full">
                         <Link to={`/compras/${p.compraAbierta.id}`}>Ver la compra</Link>
                       </Button>
-                    </div>
-                  ) : (
-                    <Button variant={enLista(p) ? "secondary" : "outline"} className="w-full" onClick={() => alternar(p)} aria-pressed={enLista(p)}>
-                      {enLista(p) ? <Check /> : <Plus />} {enLista(p) ? "En mi lista" : "Agregar a mi lista"}
-                    </Button>
-                  )}
-                </div>
-              </Card>
-            ))}
+                    ) : (
+                      <Button size="sm" variant={enLista(p) ? "secondary" : "outline"} className="w-full" onClick={() => alternar(p)} aria-pressed={enLista(p)}>
+                        {enLista(p) ? <Check /> : <Plus />} {enLista(p) ? "En mi lista" : "Agregar"}
+                      </Button>
+                    )}
+                  </div>
+                </Card>
+              );
+            })}
           </div>
         </div>
-        <Card className="h-fit p-5 lg:sticky lg:top-20">
-          <div className="flex items-center gap-2">
-            <ClipboardList className="size-5 text-primary" />
-            <h2 className="text-lg font-bold">Mi lista ({miLista.length})</h2>
-          </div>
-          {miLista.length === 0 ? (
-            <p className="mt-2 text-sm text-muted-foreground">Agrega los productos que necesitas. Luego indicas cantidades y fecha en un solo pedido.</p>
-          ) : (
+        {miLista.length > 0 && (
+          <Card className="h-fit p-5 lg:sticky lg:top-20">
+            <div className="flex items-center gap-2">
+              <ClipboardList className="size-5 text-primary" />
+              <h2 className="text-lg font-bold">Mi lista ({miLista.length})</h2>
+            </div>
             <>
               <ul className="mt-3 space-y-2">
                 {miLista.map((p) => (
@@ -212,8 +177,8 @@ export default function Catalogo() {
               </Button>
               <p className="mt-2 text-center text-xs text-muted-foreground">En el siguiente paso pones cantidades y fecha.</p>
             </>
-          )}
-        </Card>
+          </Card>
+        )}
       </div>
     </div>
   );

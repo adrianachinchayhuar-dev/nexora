@@ -238,7 +238,21 @@ Están en `backend/src/main/java/pe/nexora/reglas/` (`ReglasCompra.java`, `Regla
 | `DB_URL` | `jdbc:postgresql://localhost:5432/nexora` |
 | `DB_USER` / `DB_PASSWORD` | `nexora` / `nexora` |
 | `FRONTEND_URL` | `http://localhost:5173` |
+| `NEXORA_DEMO` | `true`: con la base vacía carga los datos de prueba y habilita «Restablecer». En producción, `false` |
 | `MAIL_HOST`, `MAIL_PORT`, `MAIL_USER`, `MAIL_PASSWORD`, `MAIL_FROM` | Vacío: sin servidor de correo, el código de recuperación se escribe en la consola del backend (modo desarrollo) |
+
+### Modo demostración en el frontend
+
+`frontend/.env.development` tiene el interruptor `VITE_MODO_DEMO` (reinicia `npm run dev` al cambiarlo):
+
+- `false` (por defecto): la app se ve como en producción, sin «Entrar con datos de prueba» ni la insignia «Datos de prueba».
+- `true`: muestra esos atajos y la página **Datos de prueba** del proveedor (Restablecer).
+
+En los dos casos el frontend usa el backend y la base de datos reales; no hay datos simulados en el navegador. Con el modo apagado se ingresa escribiendo `ana@nexora.pe` / `nexora123` (bodega) o `andina@nexora.pe` / `proveedor123` (proveedor).
+
+### Zonas
+
+Las seis zonas de abastecimiento de Santa Anita (Tabla B2 de la monografía) se crean con la migración `V5__zonas_santa_anita.sql`: son datos de referencia, existen aunque el modo demostración esté apagado. No se usa GPS: la bodega elige su zona al registrarse, el proveedor indica en qué zonas reparte y la plataforma agrupa por zona.
 
 ## Problemas frecuentes
 
