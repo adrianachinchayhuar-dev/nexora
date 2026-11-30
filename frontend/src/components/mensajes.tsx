@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { toast } from "sonner";
 import { EyeOff, HelpCircle, MessageCircle, Send } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Girando } from "@/components/comun";
 import { get, post } from "@/lib/api";
-import { haceTiempo } from "@/lib/formato";
+import { fechaCorta, haceTiempo } from "@/lib/formato";
 import type { ChatMensaje, MensajesCompra } from "@/lib/tipos";
 import { cn } from "@/lib/utils";
 
@@ -22,23 +22,61 @@ export function useConsultaPeriodica(fn: () => void, ms = 5000) {
   }, [ms]);
 }
 
-export function Burbujas({ mensajes, yo, vacio }: { mensajes: ChatMensaje[]; yo: "NEGOCIO" | "PROVEEDOR"; vacio: string }) {
+const hora = (iso: string) => new Date(iso).toLocaleTimeString("es-PE", { hour: "2-digit", minute: "2-digit", hour12: true });
+const diaLocal = (d: Date) => d.toLocaleDateString("en-CA");
+
+/** «Hoy», «Ayer» o la fecha, para separar los mensajes por día. */
+function etiquetaDia(iso: string): string {
+  const dia = iso.slice(0, 10);
+  const hoy = new Date();
+  const ayer = new Date();
+  ayer.setDate(hoy.getDate() - 1);
+  if (dia === diaLocal(hoy)) return "Hoy";
+  if (dia === diaLocal(ayer)) return "Ayer";
+  return fechaCorta(dia);
+}
+
+export function Burbujas({
+  mensajes,
+  yo,
+  vacio,
+  nombreOtro,
+  lleno = false,
+}: {
+  mensajes: ChatMensaje[];
+  yo: "NEGOCIO" | "PROVEEDOR";
+  vacio?: ReactNode;
+  /** Nombre que se muestra sobre los mensajes de la otra persona. */
+  nombreOtro?: string;
+  /** Ocupa todo el alto disponible y se desplaza por dentro. */
+  lleno?: boolean;
+}) {
   const fin = useRef<HTMLDivElement>(null);
   useEffect(() => {
     fin.current?.scrollIntoView({ block: "nearest" });
   }, [mensajes.length]);
-  if (!mensajes.length) return <p className="py-6 text-center text-sm text-muted-foreground">{vacio}</p>;
+  if (!mensajes.length) return typeof vacio === "string" ? <p className="py-6 text-center text-sm text-muted-foreground">{vacio}</p> : <>{vacio}</>;
   return (
-    <div className="max-h-[360px] space-y-2 overflow-y-auto pr-1">
-      {mensajes.map((m) => {
+    <div className={cn("space-y-2 overflow-y-auto pr-1", lleno ? "min-h-0 flex-1" : "max-h-[360px]")}>
+      {mensajes.map((m, i) => {
         const mio = m.autor === yo;
+        const nuevoDia = i === 0 || m.creadoEn.slice(0, 10) !== mensajes[i - 1].creadoEn.slice(0, 10);
+        const primeroDeRacha = i === 0 || mensajes[i - 1].autor !== m.autor || nuevoDia;
         return (
-          <div key={m.id} className={cn("flex", mio ? "justify-end" : "justify-start")}>
-            <div
-              className={cn("max-w-[85%] rounded-2xl px-3.5 py-2 text-sm", mio ? "rounded-br-sm bg-primary text-primary-foreground" : "rounded-bl-sm bg-muted")}
-            >
-              <p className="whitespace-pre-wrap">{m.texto}</p>
-              <p className={cn("mt-0.5 text-[11px]", mio ? "text-primary-foreground/75" : "text-muted-foreground")}>{haceTiempo(m.creadoEn)}</p>
+          <div key={m.id}>
+            {nuevoDia && (
+              <div className="my-3 flex justify-center">
+                <span className="rounded-full bg-muted px-3 py-0.5 text-xs font-semibold text-muted-foreground">{etiquetaDia(m.creadoEn)}</span>
+              </div>
+            )}
+            <div className={cn("flex", mio ? "justify-end" : "justify-start")}>
+              <div className="max-w-[85%]">
+                {!mio && nombreOtro && primeroDeRacha && <p className="mb-0.5 px-1 text-xs font-semibold text-muted-foreground">{nombreOtro}</p>}
+                <div className={cn("rounded-2xl px-3.5 py-2 text-sm", mio ? "rounded-br-sm bg-primary text-primary-foreground" : "rounded-bl-sm bg-muted")}>
+                  <p className="whitespace-pre-wrap break-words">{m.texto}</p>
+                  <p className={cn("mt-0.5 text-right text-[11px]", mio ? "text-primary-foreground/75" : "text-muted-foreground")}>{hora(m.creadoEn)}</p>
+                </div>
+              </div>
             </div>
           </div>
         );
@@ -54,14 +92,21 @@ export function CajaEscribir({
   boton = "Enviar",
   deshabilitado,
   id,
+  valor,
+  onValor,
 }: {
   onEnviar: (texto: string) => Promise<boolean>;
   placeholder: string;
   boton?: string;
   deshabilitado?: boolean;
   id: string;
+  /** Si se pasan, el texto lo controla quien llama (para insertar mensajes sugeridos). */
+  valor?: string;
+  onValor?: (v: string) => void;
 }) {
-  const [texto, setTexto] = useState("");
+  const [propio, setPropio] = useState("");
+  const texto = valor ?? propio;
+  const setTexto = onValor ?? setPropio;
   const [enviando, setEnviando] = useState(false);
   const enviar = async (e?: FormEvent) => {
     e?.preventDefault();
@@ -98,6 +143,8 @@ export function CajaEscribir({
 
 type Pestana = "preguntas" | "chat";
 
+const SUGERENCIAS = ["¿A qué hora llegan?", "¿Puedo pagar contra entrega?", "¿Pueden dejarlo en esta dirección?"];
+
 /**
  * Preguntas anónimas y chat privado de una compra, vistos por el bodeguero.
  * `solo` muestra una sola parte: las preguntas viven en la compra y el chat en Mensajes.
@@ -105,6 +152,7 @@ type Pestana = "preguntas" | "chat";
 export function MensajesDeCompra({ compraId, inicial = "preguntas", solo }: { compraId: number | string; inicial?: Pestana; solo?: Pestana }) {
   const [datos, setDatos] = useState<MensajesCompra | null>(null);
   const [eleccion, setPestana] = useState<Pestana>(solo ?? inicial);
+  const [borrador, setBorrador] = useState("");
   const pestana = solo ?? eleccion;
   const cargar = useCallback(() => {
     get<MensajesCompra>(`/compras/${compraId}/mensajes`)
@@ -128,9 +176,15 @@ export function MensajesDeCompra({ compraId, inicial = "preguntas", solo }: { co
     }
   };
 
+  const enviarChat = async (texto: string) => {
+    const ok = await enviar("chat", "Mensaje enviado.")(texto);
+    if (ok) setBorrador("");
+    return ok;
+  };
+
   const pendientes = datos?.preguntas.filter((p) => !p.respuesta).length ?? 0;
   return (
-    <div className="space-y-4">
+    <div className={cn(solo === "chat" ? "flex h-full min-h-0 flex-col gap-3" : "space-y-4")}>
       {!solo && (
         <div className="flex gap-1 rounded-full bg-muted p-1" role="tablist">
           {(
@@ -199,14 +253,41 @@ export function MensajesDeCompra({ compraId, inicial = "preguntas", solo }: { co
           )}
         </div>
       ) : (
-        <div className="space-y-3">
-          <p className="rounded-xl bg-secondary/60 px-3 py-2 text-xs text-secondary-foreground">
-            Chat privado con <b>{datos.proveedor.replace(/\s*\(.*\)$/, "")}</b>: solo tú y el proveedor lo ven. Úsalo para coordinar dirección, horario o
-            detalles de tu pedido.
+        <div className={cn(solo === "chat" ? "flex min-h-0 flex-1 flex-col gap-3" : "space-y-3")}>
+          <p className="shrink-0 rounded-xl bg-secondary/60 px-3 py-2 text-xs text-secondary-foreground">
+            Chat privado con <b>{datos.proveedor.replace(/\s*\(.*\)$/, "")}</b>: solo tú y el proveedor lo ven.
           </p>
-          <Burbujas mensajes={datos.chat} yo="NEGOCIO" vacio="Todavía no le escribes al proveedor." />
+          {datos.chat.length === 0 ? (
+            <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-3 py-4 text-center">
+              <span className="flex size-14 items-center justify-center rounded-full bg-secondary text-primary">
+                <MessageCircle className="size-7" />
+              </span>
+              <div>
+                <p className="font-bold">Aún no le escribes a {datos.proveedor.replace(/\s*\(.*\)$/, "")}</p>
+                <p className="text-sm text-muted-foreground">Toca una frase para empezar o escribe lo tuyo.</p>
+              </div>
+              {datos.puedeEscribir && (
+                <div className="flex flex-wrap justify-center gap-2">
+                  {SUGERENCIAS.map((t) => (
+                    <button
+                      key={t}
+                      type="button"
+                      onClick={() => setBorrador(t)}
+                      className="rounded-full border bg-card px-3.5 py-1.5 text-sm font-semibold text-primary hover:bg-secondary"
+                    >
+                      {t}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          ) : (
+            <Burbujas mensajes={datos.chat} yo="NEGOCIO" nombreOtro={datos.proveedor.replace(/\s*\(.*\)$/, "")} lleno={solo === "chat"} />
+          )}
           {datos.puedeEscribir ? (
-            <CajaEscribir id={`chat-${compraId}`} placeholder="Escribe tu mensaje…" onEnviar={enviar("chat", "Mensaje enviado.")} />
+            <div className="shrink-0">
+              <CajaEscribir id={`chat-${compraId}`} placeholder="Escribe tu mensaje…" valor={borrador} onValor={setBorrador} onEnviar={enviarChat} />
+            </div>
           ) : (
             <p className="text-center text-xs text-muted-foreground">Esta compra ya no recibe mensajes.</p>
           )}

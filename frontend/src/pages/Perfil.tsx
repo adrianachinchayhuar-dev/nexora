@@ -158,7 +158,7 @@ export default function Perfil() {
       { icono: Clock, texto: "Horario", valor: f.horario || "Sin indicar" },
     ];
     return (
-      <div className="mx-auto max-w-6xl">
+      <div>
         <Encabezado titulo="Mi perfil" etiqueta="Tu negocio" imagen="/img/cabeceras/perfil.webp" descripcion="La información de tu negocio, siempre a mano." />
         <CambiarClave abierto={claveAbierta} onCambio={setClaveAbierta} />
         <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_320px]">
@@ -254,7 +254,7 @@ export default function Perfil() {
   }
 
   return (
-    <div className="mx-auto max-w-5xl">
+    <div>
       <Encabezado titulo="Mi perfil" etiqueta="Tu negocio" imagen="/img/cabeceras/perfil.webp" descripcion="La información de tu negocio, siempre a mano." />
       <form onSubmit={guardar} className="space-y-6">
         {error && <Alert variant="destructive">{error}</Alert>}

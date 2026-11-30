@@ -221,7 +221,7 @@ export default function Pedidos() {
   };
 
   return (
-    <div className="mx-auto max-w-5xl">
+    <div>
       <Encabezado
         titulo="Mis pedidos"
         etiqueta="Tus necesidades"

@@ -6,7 +6,6 @@ import {
   BadgeCheck,
   CalendarClock,
   CheckCircle2,
-  ArrowRight,
   CircleAlert,
   EyeOff,
   HelpCircle,
@@ -321,6 +320,26 @@ export default function CompraDetalle() {
   const precioGrande = !mia && sim ? sim.precioConmigo : precioGrupo;
   const cantidadValida = Number(cantidad) > 0;
 
+  // Barra: cada tramo ocupa el mismo ancho, igual que su escalón de precio.
+  const cortes = compra.tramos.map((t, i) => (i === 0 ? 0 : t.desde));
+  const pos = (v: number) => {
+    const n = cortes.length;
+    let i = n - 1;
+    while (i > 0 && v < cortes[i]) i--;
+    const desde = cortes[i];
+    const largo = i < n - 1 ? cortes[i + 1] - desde : Math.max(cortes[n - 1] - cortes[n - 2], 1);
+    return Math.min(1, (i + Math.min(1, Math.max(0, (v - desde) / largo))) / n);
+  };
+  const conmigo = !mia && sim && cantidadValida ? sim.totalConmigo : compra.total;
+  const masBajo = compra.tramos.length > 1 && resumen.indiceTramo === compra.tramos.length - 1;
+  const textoAvance = !resumen.alcanzaMinimo
+    ? `Faltan ${resumen.faltaMinimo} para el mínimo`
+    : pendiente && resumen.faltanSiguiente !== null && resumen.precioSiguiente !== null
+      ? `Mínimo alcanzado · faltan ${resumen.faltanSiguiente} para bajar a ${soles(resumen.precioSiguiente)}`
+      : masBajo
+        ? "Precio más bajo alcanzado"
+        : "Mínimo alcanzado";
+
   return (
     <div className="space-y-5">
       {/* 1 · Título, un estado y fechas */}
@@ -380,36 +399,46 @@ export default function CompraDetalle() {
             <p className="flex items-start gap-2 text-sm font-semibold">
               <Users className="mt-0.5 size-4 shrink-0 text-primary" />
               <span>
-                {compra.negocios} {compra.negocios === 1 ? "bodega" : "bodegas"} · {compra.total} de {compra.minimo} {unidad} ·{" "}
-                {resumen.alcanzaMinimo ? "mínimo alcanzado" : `faltan ${resumen.faltaMinimo} para el mínimo`}
+                {compra.negocios} {compra.negocios === 1 ? "bodega" : "bodegas"} · {compra.total} de {compra.minimo} {unidad}
               </span>
             </p>
             <div>
-              <p className="mb-1.5 text-xs font-semibold text-muted-foreground">Precio por {singular(unidad)} según cuántas bodegas compran</p>
-              <ol className="flex flex-wrap items-center gap-x-1 gap-y-1.5 text-sm">
+              <p className="mb-1.5 text-xs font-semibold text-muted-foreground">Precio por {singular(unidad)} según lo que junta el grupo</p>
+              {/* Escalones y barra: cada columna es un tramo y su pedazo de barra */}
+              <ol className="grid gap-1" style={{ gridTemplateColumns: `repeat(${compra.tramos.length}, minmax(0, 1fr))` }}>
                 {compra.tramos.map((t, i) => {
                   const activo = i === resumen.indiceTramo;
                   return (
-                    <li key={t.desde} className="flex items-center gap-1" aria-current={activo ? "step" : undefined}>
-                      {i > 0 && <ArrowRight className="size-3.5 text-muted-foreground" />}
-                      <span
-                        className={cn(
-                          "rounded-lg border px-2.5 py-1",
-                          activo ? "border-primary bg-secondary font-bold text-primary" : "text-muted-foreground",
-                        )}
-                      >
-                        {i === 0 ? "Sola" : `${t.desde}+`} <b className={activo ? "" : "text-foreground"}>{soles(t.precio)}</b>
-                        {activo && <span className="ml-1 text-xs font-semibold">· ahora</span>}
-                      </span>
+                    <li
+                      key={t.desde}
+                      aria-current={activo ? "step" : undefined}
+                      className={cn("rounded-lg border px-1.5 py-1 text-center", activo ? "border-primary bg-secondary text-primary" : "text-muted-foreground")}
+                    >
+                      <span className="block text-xs font-semibold">{i === 0 ? "Sola" : `${t.desde}+`}</span>
+                      <b className={cn("block text-sm", !activo && "text-foreground")}>{soles(t.precio)}</b>
                     </li>
                   );
                 })}
               </ol>
-              {resumen.faltanSiguiente !== null && resumen.precioSiguiente !== null && pendiente && (
-                <p className="mt-1.5 text-sm">
-                  Con <b className="text-primary">{resumen.faltanSiguiente}</b> {unidad} más, baja a <b className="text-primary">{soles(resumen.precioSiguiente)}</b>.
-                </p>
-              )}
+              <div
+                className="relative mt-1.5 h-2.5 overflow-hidden rounded-full bg-lila"
+                role="progressbar"
+                aria-label="Avance del grupo"
+                aria-valuemin={0}
+                aria-valuemax={compra.tramos[compra.tramos.length - 1].desde}
+                aria-valuenow={compra.total}
+              >
+                {conmigo > compra.total && <div className="absolute inset-y-0 left-0 rounded-full bg-primary/35" style={{ width: `${pos(conmigo) * 100}%` }} />}
+                <div className="absolute inset-y-0 left-0 rounded-full bg-primary" style={{ width: `${pos(compra.total) * 100}%` }} />
+                {compra.tramos.slice(1).map((t, i) => (
+                  <span key={t.desde} className="absolute inset-y-0 w-0.5 -translate-x-1/2 bg-card" style={{ left: `${((i + 1) / compra.tramos.length) * 100}%` }} />
+                ))}
+                <span className="absolute inset-y-0 w-0.5 -translate-x-1/2 bg-naranja-tinta" title={`Mínimo: ${compra.minimo}`} style={{ left: `${pos(compra.minimo) * 100}%` }} />
+              </div>
+              <p className="mt-1.5 text-sm font-semibold">
+                {textoAvance}
+                {conmigo > compra.total && <span className="font-normal text-muted-foreground"> · con tu pedido llegan a {conmigo}</span>}
+              </p>
             </div>
             <p className="flex items-start gap-1.5 text-xs text-muted-foreground">
               <EyeOff className="mt-0.5 size-3.5 shrink-0" />
