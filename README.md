@@ -1,5 +1,7 @@
 # NEXORA
 
+> **¿Primera vez? Sigue el [Manual de instalación paso a paso](docs/MANUAL_INSTALACION.md)** (`docs/MANUAL_INSTALACION.md`).
+
 Plataforma de abastecimiento colaborativo para bodegas de Lima Metropolitana. Las bodegas de una misma zona juntan sus pedidos en **compras conjuntas** para llegar al precio por volumen de un proveedor aprobado. Cada bodega decide si participa, ve su ahorro estimado antes de comprometerse y sigue la entrega hasta recibir su pedido.
 
 Proyecto de fin de carrera · Diseño y Desarrollo de Software · TECSUP.
