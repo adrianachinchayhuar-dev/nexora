@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 import {
@@ -47,6 +47,7 @@ import {
 } from "@/lib/formato";
 import type { Ahorro, Compra, EntregaEstado } from "@/lib/tipos";
 import { cn } from "@/lib/utils";
+import { EVENTO_ACTUALIZAR } from "@/lib/useApi";
 
 /** Ahorro en una sola línea corta. */
 function LineaAhorro({ ahorro, unidad, si }: { ahorro: Ahorro; unidad: string; si: boolean }) {
@@ -193,14 +194,19 @@ export default function CompraDetalle() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ver, hash, id]);
 
+  // Solo cuenta la respuesta más reciente: una consulta lenta no pisa a otra más nueva ni a una acción del usuario.
+  const secuencia = useRef(0);
   const cargar = async (cant?: string, nec?: string) => {
     const q = new URLSearchParams();
     if (cant && Number(cant) > 0) q.set("cantidad", cant);
     if (nec) q.set("necesidadId", nec);
+    const turno = ++secuencia.current;
     try {
       const c = await get<Compra>(`/compras/${id}${q.toString() ? "?" + q : ""}`);
-      setCompra(c);
-      setError(null);
+      if (turno === secuencia.current) {
+        setCompra(c);
+        setError(null);
+      }
       return c;
     } catch (e) {
       setError(e instanceof Error ? e.message : "No pudimos cargar la compra.");
@@ -231,10 +237,28 @@ export default function CompraDetalle() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cantidad, necesidadId]);
 
+  // Actualización en vivo: cada 8 s con la pestaña visible, y al instante cuando llega una notificación.
+  // Se vuelve a pedir con la cantidad y el pedido que la persona tiene en pantalla, sin tocar lo que escribe.
+  const actual = useRef({ cantidad, necesidadId });
+  actual.current = { cantidad, necesidadId };
+  useEffect(() => {
+    const refrescar = () => {
+      if (document.visibilityState === "visible") cargar(actual.current.cantidad, actual.current.necesidadId || undefined);
+    };
+    const t = window.setInterval(refrescar, 8000);
+    window.addEventListener(EVENTO_ACTUALIZAR, refrescar);
+    return () => {
+      window.clearInterval(t);
+      window.removeEventListener(EVENTO_ACTUALIZAR, refrescar);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [id]);
+
   const accion = async (ruta: string, cuerpo: unknown, exito: string) => {
     setOcupado(true);
     try {
       const c = await post<Compra>(`/compras/${id}/${ruta}`, cuerpo);
+      secuencia.current++;
       setCompra(c);
       toast.success(exito);
       return true;
@@ -319,6 +343,8 @@ export default function CompraDetalle() {
   const precioGrupo = compra.precioFinal ?? resumen.precioActual;
   const precioGrande = !mia && sim ? sim.precioConmigo : precioGrupo;
   const cantidadValida = Number(cantidad) > 0;
+  const costoEntrega = compra.costoTransporte === null ? null : Number(compra.costoTransporte);
+  const totalProducto = mia ? Math.round(mia.cantidad * precioGrupo * 100) / 100 : 0;
 
   // Barra: cada tramo ocupa el mismo ancho, igual que su escalón de precio.
   const cortes = compra.tramos.map((t, i) => (i === 0 ? 0 : t.desde));
@@ -538,16 +564,19 @@ export default function CompraDetalle() {
                     {mia.cantidad} {unidad}
                   </span>
                 </div>
-                <div className="flex justify-between text-sm">
-                  <span className="text-muted-foreground">Total estimado</span>
-                  <span className="font-semibold">{soles(mia.cantidad * precioGrupo)}</span>
-                </div>
-                {compra.costoTransporte !== null && (
+                <div>
                   <div className="flex justify-between text-sm">
-                    <span className="text-muted-foreground">Costo de entrega</span>
-                    <span className="font-semibold">{Number(compra.costoTransporte) === 0 ? "Sin costo" : soles(compra.costoTransporte)}</span>
+                    <span className="text-muted-foreground">{costoEntrega === null ? "Total estimado" : "Total a pagar"}</span>
+                    <span className="text-lg font-extrabold">{soles(totalProducto + (costoEntrega ?? 0))}</span>
                   </div>
-                )}
+                  <p className="mt-0.5 text-right text-xs text-muted-foreground">
+                    {costoEntrega === null
+                      ? `${soles(totalProducto)} de producto · Entrega: por confirmar`
+                      : costoEntrega === 0
+                        ? `${soles(totalProducto)} de producto · entrega sin costo`
+                        : `${soles(totalProducto)} de producto + ${soles(costoEntrega)} de entrega`}
+                  </p>
+                </div>
                 {pendiente && !mia.debeAceptarPrecio && (
                   <Button variant="outline" className="w-full" onClick={() => setConfirmarRetiro(true)}>
                     <LogOut /> Retirarme de la compra

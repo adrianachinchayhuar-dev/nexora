@@ -14,6 +14,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { useAuth } from "@/lib/auth";
 import { get, post } from "@/lib/api";
+import { pedirActualizacion } from "@/lib/useApi";
 import { haceTiempo } from "@/lib/formato";
 import type { Bandeja, Compra, Notificaciones } from "@/lib/tipos";
 import { GuiaNexora } from "@/components/guia";
@@ -68,6 +69,7 @@ function Campana() {
             }),
           );
         }
+        if (vistas.current && d.lista.some((n) => !vistas.current!.has(n.id))) pedirActualizacion();
         vistas.current = new Set(d.lista.map((n) => n.id));
         setDatos(d);
       })
@@ -81,7 +83,11 @@ function Campana() {
   const abrir = async (id: number, enlace: string | null) => {
     await post(`/notificaciones/${id}/leer`).catch(() => undefined);
     cargar();
-    if (enlace) navegar(enlace);
+    if (enlace) {
+      navegar(enlace);
+      // Si ya estás en esa misma pantalla no hay cambio de ruta: se pide recargar los datos.
+      window.setTimeout(pedirActualizacion, 50);
+    }
   };
 
   return (
@@ -176,6 +182,7 @@ export default function Aplicacion() {
               action: c ? { label: "Abrir", onClick: () => navegar(`/mensajes?compra=${c.compraId}`) } : undefined,
             });
           }
+          if (antes.current !== null && b.sinLeer !== antes.current) pedirActualizacion();
           antes.current = b.sinLeer;
           setCuentas((x) => ({ ...x, mensajes: b.sinLeer }));
         })

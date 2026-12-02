@@ -15,18 +15,34 @@ import { fechaCorta, hoyLima, rangoCorto, soles } from "@/lib/formato";
 import { cn } from "@/lib/utils";
 import type { Compra, Necesidad } from "@/lib/tipos";
 
-/** La situación de cada pedido en una frase corta, con color e icono (el detalle está en la compra). */
-const SITUACION: Record<string, { texto: (n: Necesidad) => string; clase: string; Icono: typeof Info }> = {
-  COMPRA: { texto: () => "Hay una compra en grupo para ti", clase: "bg-exito-suave text-exito", Icono: CheckCircle2 },
+/** La situación de cada pedido en pocas palabras, con color e icono. La explicación larga queda en el tooltip y la acción, en el botón. */
+const SITUACION: Record<string, { texto: (n: Necesidad) => string; ayuda: (n: Necesidad) => string; clase: string; Icono: typeof Info }> = {
+  COMPRA: { texto: () => "Compra disponible", ayuda: () => "Hay una compra en grupo para ti.", clase: "bg-exito-suave text-exito", Icono: CheckCircle2 },
   UNIDO: {
-    texto: (n) => (n.estado === "ATENDIDA" ? "Pedido recibido" : "Ya estás en una compra en grupo"),
+    texto: (n) => (n.estado === "ATENDIDA" ? "Recibido" : "En compra en grupo"),
+    ayuda: (n) => (n.estado === "ATENDIDA" ? "Pedido recibido." : "Ya estás en una compra en grupo."),
     clase: "bg-secondary text-primary",
     Icono: CheckCircle2,
   },
-  TARDE: { texto: () => "Hay una compra, pero llegaría después de tu fecha", clase: "bg-destructive/10 text-destructive", Icono: TriangleAlert },
-  PROPONER: { texto: () => "Aún no hay compra en grupo: propón una y otras bodegas se suman", clase: "bg-naranja-suave text-naranja-tinta", Icono: Info },
-  SIN_OFERTA: { texto: () => "Por ahora ningún proveedor llega a tiempo a tu zona", clase: "bg-muted text-muted-foreground", Icono: CircleSlash },
-  CANCELADA: { texto: () => "Pedido cancelado", clase: "bg-muted text-muted-foreground", Icono: CircleSlash },
+  TARDE: {
+    texto: () => "Llega tarde",
+    ayuda: () => "Hay una compra, pero llegaría después de tu fecha.",
+    clase: "bg-destructive/10 text-destructive",
+    Icono: TriangleAlert,
+  },
+  PROPONER: {
+    texto: () => "Sin compra aún",
+    ayuda: () => "Aún no hay compra en grupo: propón una y otras bodegas se suman.",
+    clase: "bg-naranja-suave text-naranja-tinta",
+    Icono: Info,
+  },
+  SIN_OFERTA: {
+    texto: () => "Sin proveedor a tiempo",
+    ayuda: () => "Por ahora ningún proveedor llega a tiempo a tu zona.",
+    clase: "bg-muted text-muted-foreground",
+    Icono: CircleSlash,
+  },
+  CANCELADA: { texto: () => "Pedido cancelado", ayuda: () => "Pedido cancelado.", clase: "bg-muted text-muted-foreground", Icono: CircleSlash },
 };
 
 export function SituacionPedido({ n }: { n: Necesidad }) {
@@ -34,8 +50,8 @@ export function SituacionPedido({ n }: { n: Necesidad }) {
   // La regla de marca necesita el detalle del backend (qué marca pediste y cuál se ofrece).
   if (!s) return <p className="text-sm">{n.coincidencia.mensaje}</p>;
   return (
-    <p className={`flex items-center gap-2 rounded-lg px-3 py-1.5 text-sm font-semibold ${s.clase}`}>
-      <s.Icono className="size-4 shrink-0" /> {s.texto(n)}
+    <p title={s.ayuda(n)} className={`flex w-fit max-w-full items-center gap-2 whitespace-nowrap rounded-lg px-3 py-1.5 text-sm font-semibold ${s.clase}`}>
+      <s.Icono className="size-4 shrink-0" /> <span className="truncate">{s.texto(n)}</span>
     </p>
   );
 }
@@ -47,7 +63,7 @@ export function AccionCoincidencia({ n, alProponer }: { n: Necesidad; alProponer
       return (
         <Button asChild size="sm">
           <Link to={`/compras/${c.compraId}?pedido=${n.id}`}>
-            Ver y unirme <ArrowRight />
+            Unirme <ArrowRight />
           </Link>
         </Button>
       );
@@ -60,13 +76,13 @@ export function AccionCoincidencia({ n, alProponer }: { n: Necesidad; alProponer
     case "TARDE":
       return (
         <Button asChild size="sm" variant="outline">
-          <Link to={`/compras/${c.compraId}?pedido=${n.id}`}>Ver la compra</Link>
+          <Link to={`/compras/${c.compraId}?pedido=${n.id}`}>Ver</Link>
         </Button>
       );
     case "PROPONER":
       return (
         <Button size="sm" variant="naranja" onClick={() => alProponer(n)}>
-          <Plus /> Proponer compra
+          <Plus /> Proponer
         </Button>
       );
     default:
@@ -144,8 +160,8 @@ const FILTROS: { valor: Filtro; texto: string; cumple: (n: Necesidad) => boolean
 ];
 
 export default function Pedidos() {
-  const { datos, error, cargando, recargar } = useApi<Necesidad[]>("/necesidades");
-  const { datos: participaciones } = useApi<Compra[]>("/participaciones");
+  const { datos, error, cargando, recargar } = useApi<Necesidad[]>("/necesidades", { cada: 8000 });
+  const { datos: participaciones } = useApi<Compra[]>("/participaciones", { cada: 8000 });
   const navegar = useNavigate();
   const [editando, setEditando] = useState<Necesidad | null>(null);
   const [form, setForm] = useState({
